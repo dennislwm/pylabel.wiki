@@ -11,7 +11,7 @@ Path C pipeline: CSV -> QR codes -> Avery 6572 label sheet PDF -> CUPS printer.
   input/
     cards.csv
   output/
-    cards.pdf  (idempotent: output name matches input name)
+    cards_avery_6572_letter_15.pdf  (CSV stem + template stem)
   make.sh
   Makefile
   Pipfile
@@ -20,7 +20,7 @@ Path C pipeline: CSV -> QR codes -> Avery 6572 label sheet PDF -> CUPS printer.
 ## CLI Interface
 
 ```
-pipenv run python app/pipeline.py --csv <path> [--out output] [--printer <name>] [--offset <int>] [--force]
+pipenv run python app/pipeline.py --csv <path> [--template <path>] [--out output] [--printer <name>] [--offset <int>] [--force]
 ```
 
 | Arg | Default | Notes |
@@ -47,6 +47,7 @@ pipenv run python app/pipeline.py --csv <path> [--out output] [--printer <name>]
 | `make status` | Check system deps, venv, and printer |
 | `make run` | Run pipeline with default printer |
 | `make dry-run` | Run pipeline without printer (PDF only) |
+| `make test` | Run test suite |
 | `make clean` | Remove pipenv venv, `__pycache__`, output PDFs |
 
 ## make status Checks
@@ -102,23 +103,24 @@ https://www.pricecharting.com/...
 ## Label Layout
 
 ```
-[QR code, 1.5in × 1.5in]
+[QR code, size varies by template]
 dennislwm · SV08 Surging Sparks    ← owner · set (7pt, overflow: ellipsis)
 Charizard ex | 125                  ← type (7pt, overflow: ellipsis)
 ```
 
-## Avery 6572 Layout
+## Available Templates
 
-| Parameter | Value |
-|---|---|
-| Sheet | 8.5" x 11" letter |
-| Labels | 3 cols x 5 rows = 15 per sheet |
-| Label size | 2.625" x 2" (66.7 x 50.8mm) |
-| Page margins | 0.5in top/bottom, 0.21875in left/right |
-| Column gap | 0.09375in |
-| Row gap | 0 |
-| QR image | 1.5in × 1.5in, base64-inlined (PDF is self-contained) |
-| QR scale | 10px per module, error level M |
+| Parameter | avery_6572_letter_15 | avery_l7161_a4_18 |
+|---|---|---|
+| Sheet | 8.5" x 11" letter | A4 (210mm x 297mm) |
+| Labels | 3 cols x 5 rows = 15 per sheet | 3 cols x 6 rows = 18 per sheet |
+| Label size | 66.7 x 50.8mm | 63.5 x 46.6mm |
+| Page margins | 0.5in top/bottom, 0.21875in left/right | 8.1mm top/bottom, 7.4mm left/right |
+| Column gap | 0.09375in | 2.4mm |
+| Row gap | 0 | 0 |
+| QR image | 1.5in × 1.5in (38.1mm) | 34mm x 34mm |
+| QR scale | 10px per module, error level M | 10px per module, error level M |
+| Stock | Avery 6572 (letter) | Avery L7161 (A4) |
 
 ## Sample CSV
 

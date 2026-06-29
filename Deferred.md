@@ -9,9 +9,8 @@ Blocked on REQ-001 (done). L7161 label dimensions: 63.5mm x 46.6mm, 3 cols x 6 r
 **QR size constraint:** L7161 is 4.2mm shorter than 6572 (46.6mm vs 50.8mm). With 2mm padding top and bottom, usable height is 42.6mm. The current QR size of 1.5in (38.1mm) leaves only 4.5mm for text -- one line barely fits. Reduce QR to ~34mm to leave ~6mm for two text lines at 7pt.
 
 Add when: ready to switch from letter to A4 stock. Steps:
-1. Create `templates/avery_l7161_a4_18.html` with A4 `@page` dimensions and 3x6 grid; set QR image to ~34mm x 34mm
-2. Run calibration cycle (see radar article, Path C Template Calibration)
-3. `make run TEMPLATE=templates/avery_l7161_a4_18.html` -- no code changes required
+1. Run calibration cycle on `templates/avery_l7161_a4_18.html` (see radar article, Path C Template Calibration)
+2. `make run TEMPLATE=templates/avery_l7161_a4_18.html` -- no code changes required
 
 ## REQ-003 -- Coda CLI Integration
 

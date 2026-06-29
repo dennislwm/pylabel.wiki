@@ -14,14 +14,64 @@ Add when: ready to switch from letter to A4 stock. Steps:
 
 ## REQ-003 -- Coda CLI Integration
 
-POC reads from plain CSV. The full pipeline reads from a Coda export filtered to rows where `printed = false`.
+POC reads from plain CSV. The full pipeline adds two stages before the existing pipeline: a Coda table export and a conversion step.
 
 Add when: moving from POC to production data.
 
-- Stage 1: `coda export` command filtered to `printed = false` rows
-- Stage 4: `coda` CLI sets `printed = true` per card after successful print, making runs idempotent
+### Stages
 
-Note: Stage 1 and Stage 4 are coupled -- implement together. See the radar article for the full pipeline design.
+**Stage 1 -- Export**
+
+```
+coda export-table --doc <doc-id> --table <table-id> \
+  --output ../13coda-cli/output/<table>_export.csv
+```
+
+Writes the raw Coda table to the CLI project's `output/` folder. Run once per table per session.
+
+**Stage 2 -- Convert**
+
+```
+python convert.py \
+  --input  ../13coda-cli/output/<table>_export.csv \
+  --mapping mappings/<table>.json \
+  --rows   <selection> \
+  --output input/<date>_batch.csv
+```
+
+Reads the export CSV, renames columns via the mapping file, selects specified rows, and appends to the named output CSV. Repeat for additional tables targeting the same `--output` to build up a full sheet from multiple sources.
+
+**Stage 3 -- Print (existing)**
+
+```
+python pipeline.py \
+  --csv      input/<date>_batch.csv \
+  --template templates/avery_l7161_a4_18.html \
+  --printer  <printer-name>
+```
+
+No changes to `pipeline.py` required.
+
+### convert.py interface
+
+| Arg | Required | Notes |
+|---|---|---|
+| `--input` | yes | Path to Coda export CSV (external to 13pylabel) |
+| `--mapping` | yes | Path to JSON mapping file in `mappings/` |
+| `--rows` | yes, no default | 1-based data row indices; comma-separated or ranges (e.g. `1,3,5-8`) |
+| `--output` | yes | Input CSV for pipeline; appended to if file exists |
+
+### mappings/ folder
+
+One JSON file per Coda table. Flat dict: Coda column name → pipeline column name. Only mapped columns appear in output; all other columns (including `printed`) are dropped.
+
+```json
+{ "Owner": "owner", "Card Set": "set", "Cost": "expense", ... }
+```
+
+### Idempotency
+
+Each named input CSV maps to exactly one output PDF (CSV stem + template stem). The CSV is the audit trail; nothing deletes it. Re-printing is prevented by the user selecting rows explicitly via `--rows`, not by a `printed` flag in Coda.
 
 ## REQ-004 -- OFFSET in Makefile
 

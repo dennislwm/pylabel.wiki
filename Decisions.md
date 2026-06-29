@@ -25,3 +25,10 @@ Key choices, with rationale and requirement traceability.
 | Template filename convention | `_<media>_<count>.html` suffix | Encodes media and batch-min without sidecar config; one regex parse | REQ-001 |
 | No `--media` flag | Media derived from filename only | Override flag creates two conflicting sources of truth | REQ-001 |
 | CWD-relative template path | Relative path, no `__file__` resolution | Makefile enforces project root; no code needed | REQ-001 |
+| convert.py location | `13pylabel` project root | Knows both Coda export schema and pipeline schema; pipeline concern, not CLI concern | REQ-003 |
+| Column mapping format | Per-table JSON file in `mappings/`; selected via `--mapping` flag | Schema varies by Coda table; mirrors `--template` pattern; user edits once per table | REQ-003 |
+| Input CSV naming | User-named (e.g. `input/2026-06-29_batch1.csv`); no fixed filename | Each CSV maps to exactly one PDF; named file is the audit trail | REQ-003 |
+| convert.py append model | Appends to existing output CSV; does not overwrite | Multiple convert runs (different tables) accumulate rows into one sheet; idempotency per CSV/PDF pair | REQ-003 |
+| `--rows` flag | Required; no default | Export may have 50+ rows; silent bulk append would exceed sheet cap with no error; selection is always intentional | REQ-003 |
+| Export output path | Coda CLI writes to its own `output/`; convert reads via external path argument | Keeps CLI project self-contained; path is a convert.py argument | REQ-003 |
+| Stage 4 (mark printed) | Dropped | User prevents re-printing via explicit `--rows` selection; Coda print-status bookkeeping is YAGNI | REQ-003 |

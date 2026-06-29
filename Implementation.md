@@ -26,10 +26,11 @@ pipenv run python app/pipeline.py --csv <path> [--out output] [--printer <name>]
 | Arg | Default | Notes |
 |---|---|---|
 | `--csv` | required | Input card data; output filename derived from this |
+| `--template` | `templates/avery_6572_letter_15.html` | Jinja2 HTML template; filename must end with `_<media>_<count>.html` |
 | `--out` | `output` | Output folder; created silently if missing |
 | `--printer` | none | CUPS printer name; if omitted, PDF is written but not printed |
 | `--offset` | `0` | Integer added to expense and price_menu cents before QR encoding |
-| `--force` | off | Bypass hard error when CSV has fewer than 15 cards |
+| `--force` | off | Bypass hard error when CSV has fewer than sheet batch minimum |
 
 ## Print Behaviour
 

@@ -8,4 +8,4 @@ A Python pipeline that reads a card catalog CSV, encodes identity and pricing da
 - [Requirements](Requirements) -- Tracked requirements with status and traceability
 - [Tests](Tests) -- Test cases with REQ traceability and status
 
-Background: [Physical Collection QR Label Pipeline](https://github.com/dennislwm/20playradar.wiki/blob/master/radar/techniques/PhysicalCollectionQRLabelPipeline.md) covers the full technique including all four printer paths and design rationale.
+Background: [Physical Collection QR Label Pipeline](https://github.com/dennislwm/playradar/wiki/PhysicalCollectionQRLabelPipeline) covers the full technique including all four printer paths and design rationale.

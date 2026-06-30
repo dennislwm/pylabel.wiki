@@ -14,67 +14,28 @@ Add when: ready to switch from letter to A4 stock. Steps:
 
 ## REQ-003 -- Coda CLI Integration
 
-POC reads from plain CSV. The full pipeline adds two stages before the existing pipeline: a Coda table export and a conversion step.
+Sealed product path implemented via `make stage-ledger`. Singles and graded rows are exported but `type` and `url` are left blank pending Order column split (see below).
 
-Add when: moving from POC to production data.
+Add when (remaining): user splits the Ledger `Player` column into a structured `Card` column containing character name and card number for singles and graded rows.
 
-### Stages
+### What is implemented
 
-**Stage 1 -- Export**
+- `app/convert.py` -- column renames, owner prefix extraction, sealed type pass-through, sealed URL derivation, `--tail` flag
+- `mappings/trackmycollection_ledger.json` -- doc/table IDs, direct column renames, derived column sources
+- `mappings/lookups.json` -- owner codes (BG/IL/SL) and type slugs (Booster Box, ETB, PC ETB, Booster Bundle)
+- `make stage-ledger`, `make dry-ledger`, `make run-ledger` targets
 
-```
-coda export-table --doc <doc-id> --table <table-id> \
-  --output ../13coda-cli/output/<table>_export.csv
-```
+### What is blocked -- singles and graded rows
 
-Writes the raw Coda table to the CLI project's `output/` folder. Run once per table per session.
+The Ledger `Player` column is a free-text notes field (e.g. "BG Pikachu & Cramorant seq", "Pikachu 227 Psa-149124340"). Reliable extraction of character name and card number requires a dedicated structured column.
 
-**Stage 2 -- Convert**
+**Unblocking step:** Add a `Card` column to the Ledger in Coda for singles and graded rows. Format: `<character> <number>` (e.g. `Charizard 212`).
 
-```
-python convert.py \
-  --input  ../13coda-cli/output/<table>_export.csv \
-  --mapping mappings/<table>.json \
-  --rows   <selection> \
-  --output input/<date>_batch.csv
-```
-
-Reads the export CSV, renames columns via the mapping file, selects specified rows, and appends to the named output CSV. Repeat for additional tables targeting the same `--output` to build up a full sheet from multiple sources.
-
-**Stage 3 -- Print (existing)**
-
-```
-python pipeline.py \
-  --csv      input/<date>_batch.csv \
-  --template templates/avery_l7161_a4_18.html \
-  --printer  <printer-name>
-```
-
-No changes to `pipeline.py` required.
-
-### convert.py interface
-
-| Arg | Required | Notes |
-|---|---|---|
-| `--input` | yes | Path to Coda export CSV (external to 13pylabel) |
-| `--mapping` | yes | Path to JSON mapping file in `mappings/` |
-| `--rows` | yes, no default | 1-based data row indices; comma-separated or ranges (e.g. `1,3,5-8`) |
-| `--output` | yes | Input CSV for pipeline; appended to if file exists |
-
-### mappings/ folder
-
-One JSON file per Coda table. Flat dict: Coda column name → pipeline column name. Only mapped columns appear in output; all other columns (including `printed`) are dropped.
-
-```json
-{ "Owner": "owner", "Card Set": "set", "Cost": "expense", ... }
-```
-
-### Idempotency
-
-Each named input CSV maps to exactly one output PDF (CSV stem + template stem). The CSV is the audit trail; nothing deletes it. Re-printing is prevented by the user selecting rows explicitly via `--rows`, not by a `printed` flag in Coda.
+Once `Card` exists:
+1. Add `"Card": "card"` to `columns` in `trackmycollection_ledger.json`
+2. Update `derived` to reference `Card` for `type` and `url` construction
+3. Update `convert.py` to split `card` into `character | number` for `type` and derive URL slug
 
 ## REQ-004 -- OFFSET in Makefile
 
-`--offset` defaults to `0` in the pipeline. The Makefile omits it.
-
-Add when: moving to real pricing data. The offset encodes margin data (cost, menu price) as integers offset by a personal constant. Document the constant privately; never commit it to the pipeline.
+Done. `OFFSET ?= 0` added to Makefile; `--offset $(OFFSET)` passed to `dry-ledger`, `run-ledger`, `dry-run`, and `run`. Override with `make run-ledger OFFSET=<n>`.

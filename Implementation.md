@@ -8,10 +8,15 @@ Path C pipeline: CSV -> QR codes -> Avery 6572 label sheet PDF -> CUPS printer.
 13pylabel/
   app/
     pipeline.py
+    convert.py
   input/
     cards.csv
+    ledger.csv              (output of make stage-ledger)
+  mappings/
+    trackmycollection_ledger.json
+    lookups.json
   output/
-    cards_avery_6572_letter_15.pdf  (CSV stem + template stem)
+    cards_avery_l7161_a4_18.pdf     (CSV stem + template stem)
   make.sh
   Makefile
   Pipfile
@@ -26,7 +31,7 @@ pipenv run python app/pipeline.py --csv <path> [--template <path>] [--out output
 | Arg | Default | Notes |
 |---|---|---|
 | `--csv` | required | Input card data; output filename derived from this |
-| `--template` | `templates/avery_6572_letter_15.html` | Jinja2 HTML template; filename must end with `_<media>_<count>.html` |
+| `--template` | `templates/avery_l7161_a4_18.html` | Jinja2 HTML template; filename must end with `_<media>_<count>.html` |
 | `--out` | `output` | Output folder; created silently if missing |
 | `--printer` | none | CUPS printer name; if omitted, PDF is written but not printed |
 | `--offset` | `0` | Integer added to expense and price_menu cents before QR encoding |
@@ -45,10 +50,22 @@ pipenv run python app/pipeline.py --csv <path> [--template <path>] [--out output
 |---|---|
 | `make install` | `pipenv install` from Pipfile |
 | `make status` | Check system deps, venv, and printer |
-| `make run` | Run pipeline with default printer |
-| `make dry-run` | Run pipeline without printer (PDF only) |
+| `make stage-ledger [TAIL=N]` | Export Ledger from Coda + convert to `input/ledger.csv` |
+| `make dry-ledger [OFFSET=N]` | Run pipeline on `input/ledger.csv` without printing |
+| `make run-ledger [OFFSET=N]` | Run pipeline on `input/ledger.csv` and print |
+| `make run [OFFSET=N]` | Run pipeline with default printer (`CSV=input/cards.csv`) |
+| `make dry-run [OFFSET=N]` | Run pipeline without printer (`CSV=input/cards.csv`) |
 | `make test` | Run test suite |
 | `make clean` | Remove pipenv venv, `__pycache__`, output PDFs |
+
+### Ledger Workflow
+
+```
+make stage-ledger [TAIL=30]          # export + convert → input/ledger.csv
+# inspect and curate input/ledger.csv (delete rows not wanted for print)
+make dry-ledger [OFFSET=N]           # generate PDF, inspect layout
+make run-ledger [OFFSET=N]           # print
+```
 
 ## make status Checks
 
@@ -61,7 +78,7 @@ pipenv run python app/pipeline.py --csv <path> [--template <path>] [--out output
 | lp available | `which lp` |
 | printer available | `lpstat -p <PRINTER>` |
 
-Default printer: `HP_LaserJet_M211dw__486E30__20221016133708`
+Default printer: `HP_LaserJet_M211dw__XXXXXX__XXXXXXXXXXXXXXXX`
 
 ## CSV Columns
 
@@ -69,12 +86,13 @@ Default printer: `HP_LaserJet_M211dw__486E30__20221016133708`
 |---|---|---|
 | `owner` | yes | Who owns the item (e.g. `dennislwm`) |
 | `set` | yes | Combined set code and name (e.g. `SV08 Surging Sparks`) |
+| `date` | no | Purchase date (pass-through from Coda; not in QR or label) |
 | `type` | yes | Composite field; format varies by category (see below) |
 | `platform` | no | Where purchased (`Shopee`, `Amazon.sg`, `eBay`, `Facebook`) |
 | `vendor` | no | Who sold it (seller name or shop) |
 | `expense` | yes, offset-encoded | Purchase cost in dollars (`297.91`); pipeline converts to cents then adds offset |
-| `price_menu` | yes, offset-encoded | Sell price in dollars; pre-calculated in CSV; omitted from QR if blank |
-| `url` | yes | PriceCharting URL; pre-composed in CSV |
+| `price_menu` | yes, offset-encoded | Sell price in dollars; omitted from QR if blank |
+| `url` | yes | PriceCharting URL; derived by `convert.py` for sealed English sets; blank otherwise |
 
 ## `type` Field Format
 
@@ -122,6 +140,29 @@ Charizard ex | 125                  ← type (7pt, overflow: ellipsis)
 | QR scale | 10px per module, error level M | 10px per module, error level M |
 | Stock | Avery 6572 (letter) | Avery L7161 (A4) |
 
+## convert.py CLI
+
+Converts a Coda table export CSV to a pipeline-ready CSV using a mapping file.
+
+```
+pipenv run python app/convert.py --mapping <path> --input <path> --output <path> [--tail <int>]
+```
+
+| Arg | Required | Notes |
+|---|---|---|
+| `--mapping` | yes | Per-table JSON mapping file (e.g. `mappings/trackmycollection_ledger.json`) |
+| `--input` | yes | Raw Coda export CSV (e.g. `../13coda-cli/app/output/ledger.csv`) |
+| `--output` | yes | Pipeline-ready CSV (e.g. `input/ledger.csv`) |
+| `--tail` | no | Output only the N most recent rows by date descending; default = all rows |
+
+Derivation rules applied by `convert.py`:
+
+| Pipeline column | Source | Rule |
+|---|---|---|
+| `owner` | `Player` first token | Match against `owner_codes` in `lookups.json`; default `dennislwm` |
+| `type` | `Type` | Pass through for sealed; blank for `Raw` and `PSA*` rows |
+| `url` | `Set` + `Type` | Derived for sealed English sets; blank for `Raw`, `PSA*`, `JP`/`KR`/`ME` prefixed sets |
+
 ## Sample CSV
 
-`input/cards.csv` -- 15 rows (5 sealed, 5 singles, 5 graded). Fabricated using Coda export as reference. No Japanese products. Owners: `dennislwm` (9), `brigette` (3), `sebastian` (3).
+`input/cards.csv` -- 15 rows (5 sealed, 5 singles, 5 graded). Fabricated using Coda export as reference. No Japanese products. Owners: `dennislwm` (9), `alice` (3), `bob` (3).

@@ -30,3 +30,7 @@ We chose option 1. `convert.py` and its `mappings/` folder live in `13pylabel` b
 - Good: adding a new Coda table requires only a new mapping file, no code change.
 - Good: detection rules (graded prefixes, non-English prefixes) live in `lookups.json`; `convert.py` is a pure interpreter -- extending detection requires only a data file edit, no code change.
 - Bad: `convert.py` must be maintained in `13pylabel` even though it reads Coda export output; the boundary is a convention, not enforced by the file system.
+
+## More Information
+
+Narrowed by [ADR-008](adr-08-coda-native-curation.md): row identity, `Owner`, and `Character` values are now sourced directly from a Coda-native curation table rather than derived by `convert.py`; schema *translation* (column renames) remains pipeline-owned in `mappings/` as decided here.

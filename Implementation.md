@@ -13,7 +13,7 @@ Path C pipeline: CSV -> QR codes -> Avery 6572 label sheet PDF -> CUPS printer.
     cards.csv
     ledger.csv              (output of make stage-ledger)
   mappings/
-    trackmycollection_ledger.json
+    trackmycollection_pylabel_ledger.json
     lookups.json
   output/
     cards_avery_l7161_a4_18.pdf     (CSV stem + template stem)
@@ -25,16 +25,17 @@ Path C pipeline: CSV -> QR codes -> Avery 6572 label sheet PDF -> CUPS printer.
 ## CLI Interface
 
 ```
-pipenv run python app/pipeline.py --csv <path> [--template <path>] [--out output] [--printer <name>] [--offset <int>] [--force]
+pipenv run python app/pipeline.py --csv <path> [--template <path>] [--qr-template <path>] [--out output] [--printer <name>] [--offset <int>] [--force]
 ```
 
 | Arg | Default | Notes |
 |---|---|---|
 | `--csv` | required | Input card data; output filename derived from this |
-| `--template` | `templates/avery_l7161_a4_18.html` | Jinja2 HTML template; filename must end with `_<media>_<count>.html` |
+| `--template` | `templates/avery_l7161_a4_18.html` | Jinja2 HTML label template; filename must end with `_<media>_<count>.html` |
+| `--qr-template` | `templates/qr_payload.txt` | Jinja2 QR plaintext-payload template; independent of the HTML label template, no filename convention |
 | `--out` | `output` | Output folder; created silently if missing |
 | `--printer` | none | CUPS printer name; if omitted, PDF is written but not printed |
-| `--offset` | `0` | Integer added to expense and price_menu cents before QR encoding |
+| `--offset` | `0` | Integer added to expense/price/price_menu cents before QR encoding; a runtime print-run value, not per-table config, so it stays in Python rather than in the mapping file or the QR template |
 | `--force` | off | Bypass hard error when CSV has fewer than sheet batch minimum |
 
 ## Print Behaviour
@@ -61,8 +62,8 @@ pipenv run python app/pipeline.py --csv <path> [--template <path>] [--out output
 ### Ledger Workflow
 
 ```
-make stage-ledger [TAIL=30]          # export + convert → input/ledger.csv
-# inspect and curate input/ledger.csv (delete rows not wanted for print)
+# curate in Coda: tick Printed on rows already printed (ADR-008); un-Printed rows are what gets exported
+make stage-ledger [TAIL=30]          # export + convert → input/ledger.csv (Printed rows filtered out)
 make dry-ledger [OFFSET=N]           # generate PDF, inspect layout
 make run-ledger [OFFSET=N]           # print
 ```
@@ -84,15 +85,18 @@ Default printer: `HP_LaserJet_M211dw__XXXXXX__XXXXXXXXXXXXXXXX`
 
 | Column | In QR | Description |
 |---|---|---|
+| `refid` | yes, if present | Provenance number tracing back to the source Coda row; omitted from QR if blank |
 | `owner` | yes | Who owns the item (e.g. `dennislwm`) |
 | `set` | yes | Combined set code and name (e.g. `SV08 Surging Sparks`) |
 | `date` | no | Purchase date (pass-through from Coda; not in QR or label) |
 | `type` | yes | Composite field; format varies by category (see below) |
 | `platform` | no | Where purchased (`Shopee`, `Amazon.sg`, `eBay`, `Facebook`) |
 | `vendor` | no | Who sold it (seller name or shop) |
-| `expense` | yes, offset-encoded | Purchase cost in dollars (`297.91`); pipeline converts to cents then adds offset |
-| `price_menu` | yes, offset-encoded | Sell price in dollars; omitted from QR if blank |
-| `url` | yes | PriceCharting URL; derived by `convert.py` for sealed English sets; blank otherwise |
+| `qty` | no | Quantity; `1` unless computed from a bulk `Qty`/`Price` purchase |
+| `price` | no | Unit price; equals `expense` when quantity is `1` |
+| `expense` | yes, offset-encoded | Purchase cost in dollars; `Qty * Price` when both present in Coda, else the flat `Expense` value; pipeline converts to cents then adds offset |
+| `price_menu` | yes, offset-encoded | Sell price in dollars; currently always unset -- no source column exists in the live Coda table since `Sale` was dropped; omitted from QR when blank |
+| `url` | yes | PriceCharting URL; derived by `convert.py` for sealed English sets; blank otherwise. Not sourced from Coda -- deliberately kept out of the curation table (too hard to maintain by hand); a future derivation using language/set/type/character is deferred |
 
 ## `type` Field Format
 
@@ -104,18 +108,21 @@ Default printer: `HP_LaserJet_M211dw__XXXXXX__XXXXXXXXXXXXXXXX`
 
 ## QR Payload Format
 
-Each field on its own line. `|` appears only inside the `type` field.
+Rendered from `templates/qr_payload.txt` (Jinja2, selected via `--qr-template`). Each field on its own line; `|` appears only inside the `type` field. `Ref:` is the first line when `refid` is present. `Qty:`/`Price:` appear only for bulk purchases (`qty > 1`); omitted for single-item rows to avoid duplicating `In:`.
 
 ```
+Ref: 1251
 Owner: dennislwm
 Set: SV08 Surging Sparks
 Type: Charizard ex | 125
-In: 3250
+Qty: 3
+Price: 138000
+In: 414000
 Out: 4500
 https://www.pricecharting.com/...
 ```
 
-`In` and `Out` are `expense` and `price_menu` each converted to cents and incremented by `--offset`.
+`In`, `Out`, and `Price` are `expense`, `price_menu`, and `price` respectively, each converted to cents and incremented by `--offset`. This arithmetic runs in `pipeline.py` (`build_payload`), not in the template -- `--offset` is a per-print-run CLI value, not per-table config, and Jinja's `round()` semantics differ from Python's, so rounding stays in code. The template only owns line structure and which lines appear; it never does arithmetic.
 `Out` line is omitted if `price_menu` is blank in the CSV.
 
 ## Label Layout
@@ -150,18 +157,25 @@ pipenv run python app/convert.py --mapping <path> --input <path> --output <path>
 
 | Arg | Required | Notes |
 |---|---|---|
-| `--mapping` | yes | Per-table JSON mapping file (e.g. `mappings/trackmycollection_ledger.json`) |
+| `--mapping` | yes | Per-table JSON mapping file (e.g. `mappings/trackmycollection_pylabel_ledger.json`) |
 | `--input` | yes | Raw Coda export CSV (e.g. `../13coda-cli/app/output/ledger.csv`) |
 | `--output` | yes | Pipeline-ready CSV (e.g. `input/ledger.csv`) |
 | `--tail` | no | Output only the N most recent rows by date descending; default = all rows |
 
-Derivation rules applied by `convert.py`:
+Rows are dropped before conversion according to the mapping's `filter` key -- a bare Jinja boolean expression (e.g. `"Printed != 'True'"`), compiled with `Environment.compile_expression()` and evaluated per row. Defaults to `"true"` (keep everything) when a mapping declares no `filter`. This is the print-status filter (ADR-008), applied in `convert.py`, not a Coda View.
+
+`columns` entries are plain renames. `derived` entries are Jinja2 expression strings, rendered against the raw row plus `graded_prefixes`/`non_english_prefixes` (from `lookups.json`, registered as template globals) and the `type_slug`/`slugify`/`split_card_number` filters. The output CSV's column list (`OUTPUT_FIELDS`) is not hardcoded in `convert.py` -- it's computed as `columns.values() + derived.keys()` from the mapping file itself, so a mapping fully determines its own output schema.
+
+Derivation rules in the current mapping (`trackmycollection_pylabel_ledger.json`):
 
 | Pipeline column | Source | Rule |
 |---|---|---|
-| `owner` | `Player` first token | Match against `owner_codes` in `lookups.json`; default `dennislwm` |
-| `type` | `Type` | Pass through for sealed; blank for `Raw` and `PSA*` rows |
-| `url` | `Set` + `Type` | Derived for sealed English sets; blank for `Raw`, `PSA*`, `JP`/`KR`/`ME` prefixed sets |
+| `owner` | `Owner` | Direct passthrough; typed by the user in Coda, no derivation |
+| `expense` | `Qty`, `Price`, `Expense` | `Qty * Price` when both present, else the flat `Expense` value |
+| `qty` | `Qty`, `Price` | `Qty` when both `Qty`/`Price` present, else `1` |
+| `price` | `Price`, `Expense` | `Price` when both `Qty`/`Price` present, else `Expense` |
+| `type` | `Type`, `Character` | Sealed: `Type` passthrough. Singles (`Type == Raw`): `Character` split into `character \| card_number` via `split_card_number` (splits on the trailing numeric token). Graded (`Type` starts with a `graded_prefixes` entry): `Type \| character \| card_number`, `Type` used as-is (no reformatting, e.g. `PSA10` not `PSA 10`) |
+| `url` | `Set`, `Type` | Derived for sealed English sets only; blank for `Raw`, graded, and non-English-prefixed sets; never sourced from a Coda column |
 
 ## Sample CSV
 

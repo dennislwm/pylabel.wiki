@@ -12,30 +12,6 @@ Add when: ready to switch from letter to A4 stock. Steps:
 1. Run calibration cycle on `templates/avery_l7161_a4_18.html` (see [radar article](https://github.com/dennislwm/playradar/wiki/PhysicalCollectionQRLabelPipeline), Path C Template Calibration)
 2. `make run TEMPLATE=templates/avery_l7161_a4_18.html` -- no code changes required
 
-## REQ-003 -- Coda CLI Integration
-
-Sealed product path implemented via `make stage-ledger`. Singles and graded rows are exported but `type` and `url` are left blank pending Order column split (see below).
-
-Add when (remaining): user splits the Ledger `Player` column into a structured `Card` column containing character name and card number for singles and graded rows.
-
-### What is implemented
-
-- `app/convert.py` -- column renames, owner prefix extraction, sealed type pass-through, sealed URL derivation, `--tail` flag
-- `mappings/trackmycollection_ledger.json` -- doc/table IDs, direct column renames, derived column sources
-- `mappings/lookups.json` -- owner codes (BG/IL/SL) and type slugs (Booster Box, ETB, PC ETB, Booster Bundle)
-- `make stage-ledger`, `make dry-ledger`, `make run-ledger` targets
-
-### What is blocked -- singles and graded rows
-
-The Ledger `Player` column is a free-text notes field (e.g. "BG Pikachu & Cramorant seq", "Pikachu 227 Psa-149124340"). Reliable extraction of character name and card number requires a dedicated structured column.
-
-**Unblocking step:** Add a `Card` column to the Ledger in Coda for singles and graded rows. Format: `<character> <number>` (e.g. `Charizard 212`).
-
-Once `Card` exists:
-1. Add `"Card": "card"` to `columns` in `trackmycollection_ledger.json`
-2. Update `derived` to reference `Card` for `type` and `url` construction
-3. Update `convert.py` to split `card` into `character | number` for `type` and derive URL slug
-
 ## REQ-004 -- OFFSET in Makefile
 
 Done. `OFFSET ?= 0` added to Makefile; `--offset $(OFFSET)` passed to `dry-ledger`, `run-ledger`, `dry-run`, and `run`. Override with `make run-ledger OFFSET=<n>`.

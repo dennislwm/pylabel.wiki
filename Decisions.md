@@ -11,5 +11,6 @@ Code-level and implementation conventions are tracked separately in [Conventions
 | [ADR-003](decisions/adr-03-self-contained-pdf.md) | User Wants Label PDFs to Be Portable and Archivable Without File Dependencies | Accepted | 2026-06-29 |
 | [ADR-004](decisions/adr-04-template-switching.md) | User Wants to Switch Label Formats Without Touching Code | Accepted | 2026-06-29 |
 | [ADR-005](decisions/adr-05-pipeline-schema-ownership.md) | User Wants the Pipeline to Own Its Data Schema Independently of the Data Source | Accepted | 2026-06-29 |
-| [ADR-006](decisions/adr-06-explicit-row-selection.md) | User Wants Every Print Job to Be an Explicit, Deliberate Row Selection | Accepted | 2026-06-29 |
+| [ADR-006](decisions/adr-06-explicit-row-selection.md) | User Wants Every Print Job to Be an Explicit, Deliberate Row Selection | Superseded | 2026-06-29 |
 | [ADR-007](decisions/adr-07-staged-export-pipeline.md) | User Wants to Review Exported Data Before Committing to a Print Run | Accepted | 2026-06-30 |
+| [ADR-008](decisions/adr-08-coda-native-curation.md) | User Wants to Curate Print Batches Directly in Coda Instead of Local CSV Files | Accepted | 2026-07-02 |

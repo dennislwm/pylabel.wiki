@@ -1,9 +1,11 @@
 ---
-status: Accepted
+status: Superseded
 date: 2026-06-29
 ---
 
 # ADR-006: User Wants Every Print Job to Be an Explicit, Deliberate Row Selection
+
+**Superseded by [ADR-008](adr-08-coda-native-curation.md)**: curation moved from CSV row deletion to a Coda-native table with a `Printed` flag; row presence no longer signals "to print."
 
 ## Context and Problem Statement
 

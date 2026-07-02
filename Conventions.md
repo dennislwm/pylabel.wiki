@@ -5,7 +5,7 @@ Key choices, with rationale and requirement traceability.
 | Decision | Choice | Reason | REQ |
 |---|---|---|---|
 | Coda CLI | deferred | POC uses plain CSV input | REQ-000 |
-| Column mapping | direct `row["field"]` access | CSV columns named to match pipeline; no mapping dict needed | REQ-000 |
+| Column mapping (POC only, superseded) | direct `row["field"]` access | CSV columns named to match pipeline; no mapping dict needed. Superseded by per-table JSON mapping files, REQ-003 | REQ-000 |
 | QR images | base64-inlined in HTML | PDF is self-contained; no temp file cleanup | REQ-000 |
 | URL | pre-composed in CSV | No slug logic in pipeline | REQ-000 |
 | price_menu derivation | pre-calculated in CSV (1.5x if blank) | Pipeline just reads and encodes | REQ-000 |
@@ -26,16 +26,22 @@ Key choices, with rationale and requirement traceability.
 | No `--media` flag | Media derived from filename only | Override flag creates two conflicting sources of truth | REQ-001 |
 | CWD-relative template path | Relative path, no `__file__` resolution | Makefile enforces project root; no code needed | REQ-001 |
 | convert.py location | `app/convert.py` | Lives alongside `pipeline.py`; pipeline concern, not Coda CLI concern | REQ-003 |
-| Column mapping format | Per-table JSON in `mappings/<doc>_<table>.json`; `columns` section for direct renames, `derived` section for transformation source columns | `derived` tells convert.py which source columns to retain for owner/type/url derivation | REQ-003 |
-| Lookup table location | `mappings/lookups.json`; shared across tables | Owner codes and type slugs are global, not table-specific; one file avoids duplication | REQ-003 |
-| Input CSV naming | Fixed per table: `input/<table>.csv` (e.g. `input/ledger.csv`) | One table, one file; user curates by deleting rows before print | REQ-003 |
-| Row selection mechanism | User deletes unwanted rows from `input/<table>.csv` before running `make run-*` | CSV curation replaces `--rows` flag; more flexible (user can also edit data) | REQ-003 |
+| Column mapping format | Per-table JSON in `mappings/<doc>_<table>.json`; `columns` section for direct renames, `derived` section for Jinja2 expression strings | `derived` expressions are rendered against the raw row plus `lookups.json` globals/filters; formula changes need only a mapping file edit, no code change (ADR-008) | REQ-003 |
+| Output schema (`OUTPUT_FIELDS`) | Computed as `columns.values() + derived.keys()` from the mapping file, not hardcoded in `convert.py` | Avoids declaring the output schema twice; `pipeline.py` reads optional fields via `.get(field, "")` so a mapping omitting a field (e.g. `price_menu`) doesn't crash it | REQ-003 |
+| Lookup table location | `mappings/lookups.json`; shared across tables | Type slugs and detection prefixes are global, not table-specific; one file avoids duplication | REQ-003 |
+| Input CSV naming | Fixed per table: `input/<table>.csv` (e.g. `input/ledger.csv`) | One table, one file | REQ-003 |
+| Row selection mechanism | `Printed` boolean column on the Coda curation table (`Pylabel-Ledger`); rows with `Printed=True` are filtered out in `convert.py` before conversion | Supersedes CSV-deletion curation (ADR-006); preserves a printed-row history instead of destroying it (ADR-008) | REQ-003 |
 | `--tail` flag | Optional; default = all rows | Outputs N most recent rows by date descending | REQ-003 |
 | Export output path | Coda CLI writes to `../13coda-cli/app/output/`; convert.py reads via `--input` | Keeps CLI project self-contained; path is a convert.py argument | REQ-003 |
-| Stage 4 (mark printed) | Dropped | Row selection via CSV curation makes print-status bookkeeping YAGNI | REQ-003 |
+| Stage 4 (mark printed) | `Printed` column write-back, via Coda UI (manual) for now | CSV-deletion approach reversed by ADR-008; write-back mechanism (pipeline vs. manual) still open | REQ-003 |
 | Per-table make targets | `stage-<table>`, `dry-<table>`, `run-<table>` per Coda table | Encodes doc/table IDs and paths; no CSV variable needed | REQ-003 |
-| URL derivation | `convert.py` derives from set slug + type slug for sealed English sets; blank for Raw, graded, and non-English prefixed sets | Removes pre-composition burden from user; warns on unknown type or non-English set | REQ-003 |
-| owner derivation | First token of `Player` column matched against `owner_codes` in `lookups.json`; default `dennislwm` | Owner code is a prefix convention (BG, IL, SL); DL maps to default | REQ-003 |
-| type derivation (sealed) | Raw `Type` value from Ledger passed through; blank for Raw and graded rows | Singles/graded type derivation blocked on Order column split | REQ-003 |
+| URL derivation | `convert.py` derives from set slug + type slug for sealed English sets; blank for Raw, graded, and non-English prefixed sets | Never sourced from Coda -- too hard for the user to maintain by hand (ADR-008); a future language/set/type/character-based derivation is deferred | REQ-003 |
+| owner mapping | Direct passthrough of the `Owner` column | User types owner directly in the Coda curation table; no more `Player`-prefix parsing or `owner_codes` lookup (ADR-008) | REQ-003 |
+| type/character derivation | Sealed: `Type` passthrough. Singles/graded: `Character` column split into `character \| card_number` via `split_card_number` (trailing numeric token); graded prepends raw `Type` (`PSA10`, not reformatted) | `Character` is now typed directly by the user in Coda, unblocking singles/graded (ADR-008, REQ-003) | REQ-003 |
 | graded detection | `graded_prefixes` list in `lookups.json` (PSA, BGS, CGC, SGC); type_val matched via `startswith` | Externalised so new grading companies (e.g. ACE) require only a data file edit | REQ-003 |
 | non-English detection | `non_english_prefixes` list in `lookups.json` (JP, KR, ME); set_val matched via `startswith` | Externalised so new regional prefixes require only a data file edit | REQ-003 |
+| RefId / QR provenance | `RefId` column passed through as `refid`; rendered as the first QR payload line (`Ref: <id>`) when present | Lets the printed QR code trace back to its source Coda row (ADR-008) | REQ-003 |
+| Row filtering | Mapping's `filter` key: a bare Jinja2 boolean expression, evaluated per row via `Environment.compile_expression()`; defaults to `"true"` (keep all) if absent | Same rendering machinery as `derived`, avoids inventing a second declarative shape (e.g. `{"column":..., "exclude_if":...}`) for a simpler predicate | REQ-003 |
+| QR payload line gating | `Qty:`/`Price:` lines shown only when `qty > 1` | Avoids duplicating `In:` for the common single-item case, matching existing conditional-omission pattern for `Type:`/`Out:` | REQ-001 |
+| Cents/offset arithmetic location | Computed in `pipeline.py` (Python), never in the QR Jinja template | `--offset` is a per-print-run CLI value, not per-table schema data -- doesn't belong in a mapping file. Jinja's `round()` semantics differ from Python's; rounding bugs are harder to trace inside a template string | REQ-001 |
+| QR payload templating | `templates/qr_payload.txt` (Jinja2), selected via `--qr-template`, independent of the HTML label template and its filename convention | Same "separate template from code" principle as `--template` (ADR-004), applied to a second artifact; QR payload changed twice in one session, so churn justified externalizing it | REQ-001 |

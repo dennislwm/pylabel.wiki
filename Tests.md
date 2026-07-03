@@ -22,5 +22,11 @@
 | TST-018 | QR `Qty:`/`Price:` lines omitted for single-item (`qty == 1`) rows | `tests/test_pipeline.py` | REQ-001 | Pass |
 | TST-019 | QR `Qty:`/`Price:` lines shown, cents-encoded, for bulk (`qty > 1`) rows | `tests/test_pipeline.py` | REQ-001 | Pass |
 | TST-020 | `convert.py`'s real bulk-purchase output feeds `build_payload` correctly (cross-module seam, not hand-typed fixtures) | `tests/test_pipeline.py` | REQ-003 | Pass |
+| TST-021 | `--start-label N` pads `N-1` blank grid cells before the real cards | `tests/test_pipeline.py` | REQ-001 | Pass |
+| TST-022 | Real `pylabel-graded.json`: `snkrdunk_ids` lookup keyed by `Card No` for graded rows | `tests/test_convert.py` | REQ-003 | Pass |
+| TST-023 | Real Ledger mapping: `snkrdunk_ids` lookup keyed by `Type` for sealed rows (no `Card No` exists) | `tests/test_convert.py` | REQ-003 | Pass |
+| TST-024 | Real `pylabel-graded.json`: non-Japanese graded row derives a PriceCharting search URL, not a guessed slug | `tests/test_convert.py` | REQ-003 | Pass |
+| TST-025 | `dateformat` filter formats an ISO timestamp as `dd-mmm-yy` | `tests/test_pipeline.py` | REQ-003 | Pass |
+| TST-026 | Label `type` text over 30 chars gets `small-type` (8pt) class to avoid horizontal truncation | `tests/test_pipeline.py` | REQ-001 | Pass |
 
 Run with: `make test`

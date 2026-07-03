@@ -4,6 +4,8 @@ Detailed specs for deferred requirements. See [Requirements](Requirements) for s
 
 ## REQ-002 -- Avery L7161 on A4
 
+Calibration in progress as of 2026-07-03 -- see Requirements.md REQ-002 and Conventions.md for current state.
+
 Blocked on REQ-001 (done). L7161 label dimensions: 63.5mm x 46.6mm, 3 cols x 6 rows = 18 labels per sheet.
 
 **QR size constraint:** L7161 is 4.2mm shorter than 6572 (46.6mm vs 50.8mm). With 2mm padding top and bottom, usable height is 42.6mm. The current QR size of 1.5in (38.1mm) leaves only 4.5mm for text -- one line barely fits. Reduce QR to ~34mm to leave ~6mm for two text lines at 7pt.

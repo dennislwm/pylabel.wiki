@@ -68,7 +68,7 @@ When presenting design options, apply the ponytail ladder first (YAGNI, stdlib, 
 
 Before writing anything to the wiki, place it at the first rung that fits:
 
-1. Derivable by reading the code? Don't write it anywhere.
+1. Derivable from a single file by reading it? Don't write it anywhere. Derivable but only by cross-referencing several files, and something already reaches for that aggregation? `Implementation.md`.
 2. A capability the pipeline now has or lost? `Requirements.md` note on the relevant REQ.
 3. An implementation choice with a reason someone could re-litigate? `Conventions.md` row.
 4. A multi-option decision with a real rejected alternative that could recur? A new ADR.
@@ -98,6 +98,8 @@ Read-only scan of all wiki files. Report without editing:
 | `Decisions.md` / `decisions/` | ADRs in `Proposed` status; Accepted ADRs linked to a REQ that has since moved to Deferred |
 | `Tests.md` | REQs with no TST coverage; tests with `Fail` status |
 | `Conventions.md` | No triage -- static reference |
+| `Deferred.md` | Sections for REQs no longer `Deferred` status (moved to `Done` or back to `In Progress`) -- should be removed, with any non-duplicate rationale migrated to `Conventions.md` first |
+| `Implementation.md` | No triage -- static reference |
 
 Output: a short grouped report. No file edits.
 

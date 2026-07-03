@@ -4,7 +4,7 @@ Detailed specs for deferred requirements. See [Requirements](Requirements) for s
 
 ## REQ-002 -- Avery L7161 on A4
 
-Calibration in progress as of 2026-07-03 -- see Requirements.md REQ-002 and Conventions.md for current state.
+Done as of 2026-07-03 -- calibrated and confirmed printed on real L7161 stock. See Requirements.md REQ-002 and Conventions.md for details.
 
 Blocked on REQ-001 (done). L7161 label dimensions: 63.5mm x 46.6mm, 3 cols x 6 rows = 18 labels per sheet.
 

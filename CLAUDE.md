@@ -10,6 +10,8 @@ Project-level rules for all agents working in this wiki.
 
 Background: [Physical Collection QR Label Pipeline](https://github.com/dennislwm/playradar/wiki/PhysicalCollectionQRLabelPipeline) covers the full technique including all four printer paths and design rationale.
 
+Sibling repos this wiki depends on: `../13pylabel` (the pipeline code) and `../13coda-cli` (Coda.io export CLI it calls).
+
 ---
 
 ## Wiki structure
@@ -59,6 +61,18 @@ Before writing any ADR title, ask: "what problem was the user trying to solve?" 
 ## Design consultations
 
 When presenting design options, apply the ponytail ladder first (YAGNI, stdlib, native, fewest files, shortest diff) and label the winner before asking the user to choose. Never list options as neutral alternatives -- pick one and present the others only for context. If the user disagrees, they will redirect.
+
+---
+
+## Wiki artifact placement
+
+Before writing anything to the wiki, place it at the first rung that fits:
+
+1. Derivable by reading the code? Don't write it anywhere.
+2. A capability the pipeline now has or lost? `Requirements.md` note on the relevant REQ.
+3. An implementation choice with a reason someone could re-litigate? `Conventions.md` row.
+4. A multi-option decision with a real rejected alternative that could recur? A new ADR.
+5. Correct but not ready to build? `Deferred.md` entry with an "Add when" trigger.
 
 ---
 

@@ -70,7 +70,7 @@ When `/wiki` is invoked without a recognized command, respond with:
 
 > This is the **13pylabel** wiki -- requirements, decisions, and test triage for a Python pipeline that generates Avery label sheet PDFs with QR codes from a card catalog CSV.
 >
-> Commands: `triage` | `add req` | `add test`
+> Commands: `triage` | `add req` | `add test` | `add-table` | `check-table`
 
 Then stop. Do not run triage automatically.
 
@@ -97,3 +97,28 @@ Output: a short grouped report. No file edits.
 
 1. Prompt for: test description, linked REQ-NNN, file path.
 2. Append a new row to `Tests.md` using the next available TST-NNN with status `Pending`.
+
+### `add-table <doc> <table>`
+
+Onboard a new Coda table into the pipeline: match or draft its mapping, check or draft its QR template, and wire dedicated Makefile targets so `make stage-<table>` / `dry-<table>` / `run-<table>` work.
+
+1. Prompt for `<doc>` and `<table>` (name or ID) if not given as arguments.
+2. Resolve schema: run `coda list-columns --doc <doc> --table <table>` to get the new table's source column names.
+3. Match against existing mappings: for each `mappings/*.json` in 13pylabel, compare its `columns` keys plus any source columns referenced in `derived`/`filter` against the new table's column list.
+   - Exact match -> reuse that mapping file, skip to step 5.
+   - No match -> continue.
+4. Draft a new mapping: propose `mappings/<table-slug>.json`, mapping source columns to the pipeline's fixed output schema (`refid, owner, set, date, type, platform, vendor, qty, price, expense, price_menu, url` -- see Implementation.md) via `columns` (renames) and `derived` (Jinja2 expressions, reusing `lookups.json` globals/filters: `graded_prefixes`, `non_english_prefixes`, `type_slug`, `slugify`, `split_card_number`, `money`). State the exact JSON; wait for confirmation before writing.
+5. Check QR template fit: compute the mapping's output fields (`columns.values() + derived.keys()`) and compare against the fields `templates/qr_payload.txt` references.
+   - Same field set -> reuse existing template, skip to step 6.
+   - Mismatch -> propose `templates/<table-slug>_qr_payload.txt`. State the exact template; wait for confirmation before writing.
+6. Add Makefile targets: append `stage-<table-slug>`, `dry-<table-slug>`, `run-<table-slug>` to `13pylabel/Makefile`, mirroring `stage-ledger`/`dry-ledger`/`run-ledger` -- hardcoded `--doc`, `--table`, `--mapping mappings/<table-slug>.json`, `--qr-template` (only if step 5 drafted a new one), `--csv input/<table-slug>.csv`. Add matching lines to the `help` target. State the exact diff; wait for confirmation before writing.
+
+Steps 4/5/6 each write a distinct file -- confirm before each. No auto-registration in `Requirements.md`/`Tests.md`; use `add req` by hand if a specific table's onboarding needs traceability.
+
+### `check-table <table>`
+
+Read-only diagnostic for an already-onboarded table's mapping. Report without editing:
+
+1. Resolve `<table>`'s mapping file (`mappings/<table-slug>.json`); error if none exists.
+2. Re-export the table via `coda export-table`, run it through `convert.py` with the mapping to a temp file (not `input/`).
+3. Report any row where a `derived` field renders blank where it plausibly shouldn't (e.g. `url` blank on a row whose `Set` has a `snkrdunk_ids` entry for other rows but not this `Card No`).

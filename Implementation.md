@@ -95,7 +95,7 @@ Default printer: `HP_LaserJet_M211dw__XXXXXX__XXXXXXXXXXXXXXXX`
 | `date` | no | Purchase date (pass-through from Coda; not in QR or label) |
 | `type` | yes | Composite field; format varies by category (see below) |
 | `platform` | yes, if present | Where purchased (`Shopee`, `Amazon.sg`, `eBay`, `Facebook`); omitted from QR if blank |
-| `vendor` | no | Who sold it (seller name or shop) |
+| `vendor` | yes, if present | Who sold it (seller name or shop); omitted from QR if blank |
 | `qty` | no | Quantity; `1` unless computed from a bulk `Qty`/`Price` purchase |
 | `price` | no | Unit price; equals `expense` when quantity is `1` |
 | `expense` | yes, offset-encoded | Purchase cost in dollars; `Qty * Price` when both present in Coda, else the flat `Expense` value; pipeline adds `--offset` (dollars) then renders as dollars by default or raw cents with `--show-cents` |

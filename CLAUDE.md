@@ -62,6 +62,8 @@ Before writing any ADR title, ask: "what problem was the user trying to solve?" 
 
 When presenting design options, apply the ponytail ladder first (YAGNI, stdlib, native, fewest files, shortest diff) and label the winner before asking the user to choose. Never list options as neutral alternatives -- pick one and present the others only for context. If the user disagrees, they will redirect.
 
+For 13pylabel implementation specifically, ponytail's rung 2 ("already in this codebase?") means checking these three extension points, in order, before writing new Python: (a) manipulating the `cards` list in `pipeline.py`'s `main()` before render, (b) a CLI flag on `pipeline.py`'s argparse plus a small Jinja template change, (c) a Jinja/mapping-JSON change alone (`derived`/`filter` in `mappings/*.json`, `lookups.json`). Every feature added in the 2026-07-03 session (`--start-label`, url derivation, QR field additions, calibration, label-count sizing) was absorbed by one of these three without a new Python class or abstraction.
+
 ---
 
 ## Wiki artifact placement

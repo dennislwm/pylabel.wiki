@@ -25,7 +25,7 @@ Path C pipeline: CSV -> QR codes -> Avery 6572 label sheet PDF -> CUPS printer.
 ## CLI Interface
 
 ```
-pipenv run python app/pipeline.py --csv <path> [--template <path>] [--qr-template <path>] [--out output] [--printer <name>] [--offset <int>] [--force]
+pipenv run python app/pipeline.py --csv <path> [--template <path>] [--qr-template <path>] [--out output] [--printer <name>] [--offset <float>] [--start-label <int>] [--show-cents] [--force]
 ```
 
 | Arg | Default | Notes |
@@ -35,7 +35,9 @@ pipenv run python app/pipeline.py --csv <path> [--template <path>] [--qr-templat
 | `--qr-template` | `templates/qr_payload.txt` | Jinja2 QR plaintext-payload template; independent of the HTML label template, no filename convention |
 | `--out` | `output` | Output folder; created silently if missing |
 | `--printer` | none | CUPS printer name; if omitted, PDF is written but not printed |
-| `--offset` | `0` | Integer added to expense/price/price_menu cents before QR encoding; a runtime print-run value, not per-table config, so it stays in Python rather than in the mapping file or the QR template |
+| `--offset` | `0` | Dollars, added to expense/price/price_menu before QR encoding; stays dollars-denominated regardless of `--show-cents` (see Conventions.md) -- a runtime print-run value, not per-table config, so it stays in Python rather than in the mapping file or the QR template |
+| `--start-label` | `1` | Pads `N-1` blank grid cells before the real cards, to resume a partially-used sheet |
+| `--show-cents` | off | Display `In`/`Out`/`Price` as raw cents (`828000`) instead of the default dollars (`8280.00`) |
 | `--force` | off | Bypass hard error when CSV has fewer than sheet batch minimum |
 
 ## Print Behaviour
@@ -52,10 +54,12 @@ pipenv run python app/pipeline.py --csv <path> [--template <path>] [--qr-templat
 | `make install` | `pipenv install` from Pipfile |
 | `make status` | Check system deps, venv, and printer |
 | `make stage-ledger [TAIL=N]` | Export Ledger from Coda + convert to `input/ledger.csv` |
-| `make dry-ledger [OFFSET=N]` | Run pipeline on `input/ledger.csv` without printing |
-| `make run-ledger [OFFSET=N]` | Run pipeline on `input/ledger.csv` and print |
-| `make run [OFFSET=N]` | Run pipeline with default printer (`CSV=input/cards.csv`) |
-| `make dry-run [OFFSET=N]` | Run pipeline without printer (`CSV=input/cards.csv`) |
+| `make dry-ledger [OFFSET=N] [START_LABEL=N]` | Run pipeline on `input/ledger.csv` without printing |
+| `make run-ledger [OFFSET=N] [START_LABEL=N]` | Run pipeline on `input/ledger.csv` and print |
+| `make dry-graded [OFFSET=N] [START_LABEL=N]` | Run pipeline on `input/pylabel-graded.csv` without printing |
+| `make run-graded [OFFSET=N] [START_LABEL=N]` | Run pipeline on `input/pylabel-graded.csv` and print |
+| `make run [OFFSET=N] [START_LABEL=N]` | Run pipeline with default printer (`CSV=input/cards.csv`) |
+| `make dry-run [OFFSET=N] [START_LABEL=N]` | Run pipeline without printer (`CSV=input/cards.csv`) |
 | `make test` | Run test suite |
 | `make clean` | Remove pipenv venv, `__pycache__`, output PDFs |
 
@@ -63,9 +67,9 @@ pipenv run python app/pipeline.py --csv <path> [--template <path>] [--qr-templat
 
 ```
 # curate in Coda: tick Printed on rows already printed (ADR-008); un-Printed rows are what gets exported
-make stage-ledger [TAIL=30]          # export + convert → input/ledger.csv (Printed rows filtered out)
-make dry-ledger [OFFSET=N]           # generate PDF, inspect layout
-make run-ledger [OFFSET=N]           # print
+make stage-ledger [TAIL=30]                       # export + convert → input/ledger.csv (Printed rows filtered out)
+make dry-ledger [OFFSET=N] [START_LABEL=N]        # generate PDF, inspect layout
+make run-ledger [OFFSET=N] [START_LABEL=N]        # print
 ```
 
 ## make status Checks
@@ -90,11 +94,11 @@ Default printer: `HP_LaserJet_M211dw__XXXXXX__XXXXXXXXXXXXXXXX`
 | `set` | yes | Combined set code and name (e.g. `SV08 Surging Sparks`) |
 | `date` | no | Purchase date (pass-through from Coda; not in QR or label) |
 | `type` | yes | Composite field; format varies by category (see below) |
-| `platform` | no | Where purchased (`Shopee`, `Amazon.sg`, `eBay`, `Facebook`) |
+| `platform` | yes, if present | Where purchased (`Shopee`, `Amazon.sg`, `eBay`, `Facebook`); omitted from QR if blank |
 | `vendor` | no | Who sold it (seller name or shop) |
 | `qty` | no | Quantity; `1` unless computed from a bulk `Qty`/`Price` purchase |
 | `price` | no | Unit price; equals `expense` when quantity is `1` |
-| `expense` | yes, offset-encoded | Purchase cost in dollars; `Qty * Price` when both present in Coda, else the flat `Expense` value; pipeline converts to cents then adds offset |
+| `expense` | yes, offset-encoded | Purchase cost in dollars; `Qty * Price` when both present in Coda, else the flat `Expense` value; pipeline adds `--offset` (dollars) then renders as dollars by default or raw cents with `--show-cents` |
 | `price_menu` | yes, offset-encoded | Sell price in dollars; currently always unset -- no source column exists in the live Coda table since `Sale` was dropped; omitted from QR when blank |
 | `url` | yes | PriceCharting URL; derived by `convert.py` for sealed English sets; blank otherwise. Not sourced from Coda -- deliberately kept out of the curation table (too hard to maintain by hand); a future derivation using language/set/type/character is deferred |
 
@@ -108,21 +112,24 @@ Default printer: `HP_LaserJet_M211dw__XXXXXX__XXXXXXXXXXXXXXXX`
 
 ## QR Payload Format
 
-Rendered from `templates/qr_payload.txt` (Jinja2, selected via `--qr-template`). Each field on its own line; `|` appears only inside the `type` field. `Ref:` is the first line when `refid` is present. `Qty:`/`Price:` appear only for bulk purchases (`qty > 1`); omitted for single-item rows to avoid duplicating `In:`.
+Rendered from `templates/qr_payload.txt` (Jinja2, selected via `--qr-template`). Each field on its own line; `|` appears only inside the `type` field. `Ref:` is the first line when `refid` is present. `Platform:` appears right after `Owner:` when present. `Qty:`/`Price:` appear only for bulk purchases (`qty > 1`); omitted for single-item rows to avoid duplicating `In:`.
 
 ```
 Ref: 1251
 Owner: dennislwm
+Platform: Shopee
 Set: SV08 Surging Sparks
 Type: Charizard ex | 125
 Qty: 3
-Price: 138000
-In: 414000
-Out: 4500
+Price: 1380.00
+In: 4140.00
+Out: 45.00
 https://www.pricecharting.com/...
 ```
 
-`In`, `Out`, and `Price` are `expense`, `price_menu`, and `price` respectively, each converted to cents and incremented by `--offset`. This arithmetic runs in `pipeline.py` (`build_payload`), not in the template -- `--offset` is a per-print-run CLI value, not per-table config, and Jinja's `round()` semantics differ from Python's, so rounding stays in code. The template only owns line structure and which lines appear; it never does arithmetic.
+(with `--show-cents`: `Price: 138000`, `In: 414000`, `Out: 4500`)
+
+`In`, `Out`, and `Price` are `expense`, `price_menu`, and `price` respectively, each converted to cents and incremented by `--offset` (dollars, converted to cents via `round(offset * 100)` so it stays fixed regardless of display mode). This arithmetic runs in `pipeline.py` (`build_payload`), not in the template -- `--offset` is a per-print-run CLI value, not per-table config, and Jinja's `round()` semantics differ from Python's, so rounding stays in code. `--show-cents` only picks the final display format (raw cents vs. dollars, default); the template only owns line structure and which lines appear, it never does arithmetic or formatting.
 `Out` line is omitted if `price_menu` is blank in the CSV.
 
 ## Label Layout

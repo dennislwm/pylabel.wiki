@@ -56,6 +56,8 @@ ADR titles are framed from the user's perspective ("User wants X") not the imple
 
 Before writing any ADR title, ask: "what problem was the user trying to solve?" The answer is the title. Implementation details (chosen approach, rejected alternative) belong in Considered Options, Decision Outcome, and Consequences -- not the title or Problem Statement. Framing titles as implementation choices ("QR images base64-inlined", "convert.py location") produces edge-case descriptions, not architectural decisions.
 
+Any claim about an external tool's or library's API, input/output contract, or capability must be verified against its actual documentation or source before it is written into an ADR's Decision Drivers, Considered Options, or Consequences -- never asserted from the tool's name, a summary, or prior familiarity alone. If a claim can't be verified, say so in the ADR rather than stating it as fact.
+
 ---
 
 ## Design consultations
@@ -63,6 +65,10 @@ Before writing any ADR title, ask: "what problem was the user trying to solve?" 
 When presenting design options, apply the ponytail ladder first (YAGNI, stdlib, native, fewest files, shortest diff) and label the winner before asking the user to choose. Never list options as neutral alternatives -- pick one and present the others only for context. If the user disagrees, they will redirect.
 
 For 13pylabel implementation specifically, ponytail's rung 2 ("already in this codebase?") means checking these three extension points, in order, before writing new Python: (a) manipulating the `cards` list in `pipeline.py`'s `main()` before render, (b) a CLI flag on `pipeline.py`'s argparse plus a small Jinja template change, (c) a Jinja/mapping-JSON change alone (`derived`/`filter` in `mappings/*.json`, `lookups.json`). Every feature added in the 2026-07-03 session (`--start-label`, url derivation, QR field additions, calibration, label-count sizing) was absorbed by one of these three without a new Python class or abstraction.
+
+"Reuse what's already in the codebase" outranks reaching for a new file, even a clean single-purpose native config file (e.g. a project-local `pytest.ini` or `conftest.py`). Check whether an existing file the project already treats as its entry point (a `Makefile`, a config already in use) can take a one-line edit before adding a new file for the same purpose.
+
+A frequently run Python command (test suite, a pipeline stage, a status check) gets a `Makefile` target, not a raw command repeated in a README or memorized. `make <target>` is the one door in; new scripts don't bypass it.
 
 ---
 
@@ -76,6 +82,11 @@ Before writing anything to the wiki, place it at the first rung that fits:
 4. A multi-option decision with a real rejected alternative that could recur? A new ADR.
 5. Correct but not ready to build? `Deferred.md` entry with an "Add when" trigger.
 
+- A consequence/limitation of an already-written ADR stays in that ADR's
+  Consequences section. Only split it into a Conventions.md row if the
+  workaround grows independent implementation detail someone would look up
+  without reading the ADR.
+
 ---
 
 ## Agent workflows
@@ -86,7 +97,7 @@ When `/wiki` is invoked without a recognized command, respond with:
 
 > This is the **13pylabel** wiki -- requirements, decisions, and test triage for a Python pipeline that generates Avery label sheet PDFs with QR codes from a card catalog CSV.
 >
-> Commands: `triage` | `add req` | `add test` | `add-table` | `check-table` | `check-url`
+> Commands: `triage` | `add req` | `add test` | `add-table` | `check-table` | `check-url` | `check-scaffold`
 
 Then stop. Do not run triage automatically.
 
@@ -159,3 +170,14 @@ Read-only diagnostic for whether *non-blank* derived `url` values actually resol
 6. **Still inconclusive?** Report as "unverified," never silently assume correct.
 
 Resolve `<table>`'s mapping file, run it through `convert.py` to a temp file (same as `check-table` step 1-2), then apply the ladder to each unique non-blank `url`. Report which URLs are confirmed, which are broken, and which are unverified -- no file edits.
+
+### `check-scaffold`
+
+Read-only scaffold audit of `../13pylabel`. Report without editing:
+
+| Check | What to surface |
+|---|---|
+| Layout | `app/`, `input/`, `mappings/`, `templates/`, `tests/`, `output/`, `Makefile`, `make.sh`, `Pipfile` present (Implementation.md's File Structure) |
+| Root Python files | Any `.py` or Python config (`conftest.py`, `pytest.ini`) at repo root -- per Design consultations, belongs behind the Makefile, not a new root file |
+| Untracked artifacts | Files matching build/output patterns (`*.pdf`, `.DS_Store`, `__pycache__/`) not covered by `.gitignore` |
+| Makefile targets | Any CLI entry point (`__main__` block) in `app/` without a corresponding Makefile target |

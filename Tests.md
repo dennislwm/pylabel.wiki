@@ -30,5 +30,9 @@
 | TST-026 | Label `type` text over 30 chars gets `small-type` (8pt) class to avoid horizontal truncation | `tests/test_pipeline.py` | REQ-001 | Pass |
 | TST-027 | `build_payload` with `--show-cents` still applies a dollars-denominated `--offset` (no unit coupling to display mode) | `tests/test_pipeline.py` | REQ-004 | Pass |
 | TST-028 | Label owner/set combined text over 30 chars gets `small-type` (8pt) class to avoid horizontal truncation | `tests/test_pipeline.py` | REQ-001 | Pass |
+| TST-029 | `expand_by_qty` repeats each row `qty` times (blank/missing `qty` defaults to 1) | `tests/test_pipeline.py` | REQ-005 | Pass |
+| TST-030 | Real Ledger mapping: English Raw/graded row derives a PriceCharting search URL (not blank) | `tests/test_convert.py` | REQ-003 | Pass |
+| TST-031 | `find_blank_derived_fields` lists row identifiers per `derived` field that renders blank; omits fields with no blanks | `tests/test_convert.py` | REQ-003 | Pass |
+| TST-032 | `set_to_slug` strips a `.5`-variant set-code prefix (e.g. `SV08.5`) in addition to the plain-integer case already covered by TST-007 | `tests/test_convert.py` | REQ-003 | Pass |
 
 Run with: `make test`

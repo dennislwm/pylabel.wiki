@@ -70,7 +70,7 @@ For 13pylabel implementation specifically, ponytail's rung 2 ("already in this c
 
 Before writing anything to the wiki, place it at the first rung that fits:
 
-1. Derivable from a single file by reading it? Don't write it anywhere. Derivable but only by cross-referencing several files, and something already reaches for that aggregation? `Implementation.md`.
+1. Derivable from a single file by reading it? Don't write it anywhere. Derivable but only by cross-referencing several files, and something already reaches for that aggregation? `Implementation.md`. This applies inside an otherwise-legitimate entry too -- naming a mechanism ("`graded_prefixes` list in `lookups.json`") is fine; enumerating that file's current values in the same breath isn't, it'll drift the moment the file changes.
 2. A capability the pipeline now has or lost? `Requirements.md` note on the relevant REQ.
 3. An implementation choice with a reason someone could re-litigate? `Conventions.md` row.
 4. A multi-option decision with a real rejected alternative that could recur? A new ADR.
@@ -86,7 +86,7 @@ When `/wiki` is invoked without a recognized command, respond with:
 
 > This is the **13pylabel** wiki -- requirements, decisions, and test triage for a Python pipeline that generates Avery label sheet PDFs with QR codes from a card catalog CSV.
 >
-> Commands: `triage` | `add req` | `add test` | `add-table` | `check-table`
+> Commands: `triage` | `add req` | `add test` | `add-table` | `check-table` | `check-url`
 
 Then stop. Do not run triage automatically.
 
@@ -139,4 +139,23 @@ Read-only diagnostic for an already-onboarded table's mapping. Report without ed
 
 1. Resolve `<table>`'s mapping file (`mappings/<table-slug>.json`); error if none exists.
 2. Re-export the table via `coda export-table`, run it through `convert.py` with the mapping to a temp file (not `input/`).
-3. Report any row where a `derived` field renders blank where it plausibly shouldn't (e.g. `url` blank on a row whose `Set` has a `snkrdunk_ids` entry for other rows but not this `Card No`).
+3. For each blank `derived` field the `[WARN]` output flags, judge whether it's expected or a bug -- stop at the first rung that resolves it:
+   1. **Documented as legitimately-always-blank?** (Conventions.md, e.g. `price_menu` -- no source column exists.) If yes, not a finding, stop.
+   2. **Key present in the relevant `lookups.json` table** (`type_slugs`/`snkrdunk_ids`), exact match? If yes, the blank isn't a lookup gap -- continue to rung 4. If no, continue to rung 3.
+   3. **Near-match key exists** (casing/spacing variant, e.g. `PSA10` vs `PSA 10`)? If yes, flag likely typo, continue to rung 6. If no, flag missing-lookup bug, continue to rung 6.
+   4. **Sibling row shares the same key data but resolves non-blank?** If yes, flag as a bug elsewhere (blank source field, misrouted branch) -- the lookup exists, something else in this row's path is wrong.
+   5. **Still unclear?** Report "blank, undetermined."
+   6. **WebSearch the site** (`pricecharting.com`/`snkrdunk.com`) for the row's `Set`+`Type` (or `Character`+`Card No`). Found a matching product page? Report the derived slug/id as a proposed `lookups.json` entry, stop -- this is a report, not a write; the fix still goes in by hand. Nothing plausible found after searching? Report "no plausible URL exists," stop.
+
+### `check-url <table>`
+
+Read-only diagnostic for whether *non-blank* derived `url` values actually resolve. `check-table` only distinguishes blank vs. non-blank -- it cannot catch a URL that renders fine but points nowhere (e.g. a guessed PriceCharting slug that doesn't match the site's real convention). No site-specific validation rules get encoded anywhere (in code, in `lookups.json`, or here) -- a rule set per site (PriceCharting, SnkrDunk, any future site) is exactly the maintenance burden this command exists to avoid. Instead, verify by fetching, stopping at the first rung that answers the question for a given URL:
+
+1. **Blank?** Apply `check-table`'s step-3 ladder here, inline, before continuing -- don't skip it and don't require a separate `check-table` run to get a complete picture.
+2. **Malformed?** Does the string match one of the known shapes (shape recognition only, not slug-correctness -- that's rung 3's job): PriceCharting sealed `https://www.pricecharting.com/game/pokemon-<set-slug>/<type-slug>`, PriceCharting singles/graded search `https://www.pricecharting.com/search-products?type=prices&q=<query>`, or SnkrDunk `https://snkrdunk.com/apparels/<numeric-id>`. No network call needed; catches an empty `urlencode()` or a broken f-string before spending a fetch. A URL matching neither shape (new site not yet listed here) isn't necessarily wrong -- flag as unrecognized shape and continue to rung 3 rather than assuming malformed.
+3. **Known PriceCharting sealed-URL flaw.** Does the original `Set` value start with a set-code token (`^[A-Z]{1,4}\d+(\.\d+)?`, e.g. `SV08`, `SV08.5`, `ME02`)? PriceCharting's real slug drops this prefix (confirmed: `surging-sparks`, `prismatic-evolutions` -- neither carries the code), but `set_to_slug()` keeps it verbatim. If the URL is a PriceCharting sealed link (`/game/pokemon-<set-slug>/...`) and this pattern matches, the derived URL is already known-suspect -- skip the fetch, go straight to rung 5 (WebSearch) for the corrected slug.
+4. **Live fetch (WebFetch), deduped.** Many rows share one `Set`+`Type` URL -- fetch each *unique* URL once. Resolves to a real product/listing page -> confirmed, stop. Fetch blocked (403/bot-wall) *or* fetch succeeds but shows a 404/wrong/empty-search page -> continue to rung 5 either way; both mean rung 4 didn't confirm correctness.
+5. **WebSearch the site** for the row's `Set`+`Type` (or `Character`+`Card No`) -- entered directly from rung 3 or as a fallback from rung 4. Found a matching product page? Report the corrected URL/slug as a proposed fix, stop -- this is a report, not a write. Nothing plausible found -> continue to rung 6.
+6. **Still inconclusive?** Report as "unverified," never silently assume correct.
+
+Resolve `<table>`'s mapping file, run it through `convert.py` to a temp file (same as `check-table` step 1-2), then apply the ladder to each unique non-blank `url`. Report which URLs are confirmed, which are broken, and which are unverified -- no file edits.

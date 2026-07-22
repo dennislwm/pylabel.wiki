@@ -146,10 +146,22 @@ data found" for the ASCII row as well.
 
 The ASCII row is the control, and it failed identically. Whatever the Camera app
 is refusing, it is not the encoding -- an all-ASCII payload is byte-identical
-under Latin-1 and UTF-8 and raises no ECI question at all. The observed cause is
-that iOS Camera acts only on payloads it recognises as actionable data types and
-declines a plain multi-line text payload; a QR reader app applies no such filter.
-That is a payload-*shape* problem and is now its own decision, not this one.
+under Latin-1 and UTF-8 and raises no ECI question at all. Why the Camera app refuses both is NOT established. The leading hypothesis is
+that iOS Camera surfaces only payloads it recognises as actionable data types
+(Apple's own documentation describes it as previewing "where it leads" -- URL,
+app, coupon, ticket) and that a plain multi-line text payload is not actionable,
+while a QR reader app applies no such filter. This is UNVERIFIED: a web search
+of Apple's documentation, its developer forums and its community threads found
+no statement of the rule either way, and the many "no usable data found" reports
+resolve to no documented cause. Two other candidates remain open -- on-screen
+scan quality, and Apple's decoder silently rejecting something about the symbol
+(it regressed on Shift_JIS in iOS 17.1, detecting the code but failing to decode
+it, with no error and no Apple reply:
+https://developer.apple.com/forums/thread/741228).
+
+What the test DOES establish is narrower and sufficient for this ADR: the
+failure is not encoding-dependent, because the ASCII control failed identically.
+Diagnosing it further belongs to the separate payload-shape decision, not here.
 
 No mojibake was observed on any reader, so every option here was answering a
 question the data does not ask:
@@ -181,5 +193,10 @@ work today provably cannot regress under it.
   published evidence on a later loop run. The reproducing case named above is
   the only thing that should reopen it.
 - The iPhone Camera finding is NOT retired by this rejection. It is a separate,
-  live pain point about payload shape (plain text vs. an actionable URL) and is
-  expected to surface as its own ADR.
+  live pain point and is expected to surface as its own ADR. That ADR must
+  establish WHY the Camera app refuses these codes before choosing a fix -- the
+  cause above is a hypothesis, and two of the candidate fixes (reshaping the
+  payload around a URL) are worthless if the real cause turns out to be scan
+  quality or a decoder quirk. Cheapest unexplored lead first: iOS Live Text on a
+  photo of the label is the documented route to plain-text QR content and costs
+  nothing to try.

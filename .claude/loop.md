@@ -48,6 +48,16 @@ To run tests, use exactly this single command -- no `cd`, no pipe:
 
     PIPENV_PIPFILE=/Users/dennislwm/fx-git-pull/13pylabel/Pipfile PYTHONPATH=/Users/dennislwm/fx-git-pull/13pylabel pipenv run pytest --rootdir /Users/dennislwm/fx-git-pull/13pylabel /Users/dennislwm/fx-git-pull/13pylabel/tests/ -q
 
+To re-export a table (what `check-table` step 2 needs), use the project's own
+Makefile target as ONE command -- never reconstruct the export by hand:
+
+    make -C /Users/dennislwm/fx-git-pull/13pylabel stage-<table>
+
+The recipe chains `cd ../13coda-cli/app && pipenv run python coda.py
+export-table` internally, but that chain is inside make, so the agent runs a
+single command and nothing prompts. Reconstructing it as Bash would chain, and
+would also duplicate the doc/table IDs the Makefile already holds.
+
 Append `-k <expr>` to narrow to one test. `PIPENV_PIPFILE` is what replaces the
 `cd` -- pipenv resolves the virtualenv from the Pipfile it is pointed at, not
 from `--rootdir`. Omitting it creates a stray virtualenv in the wrong project
@@ -94,6 +104,8 @@ THE TWO REPOS USE DIFFERENT BRANCHES. This is deliberate.
        row as Rejected with that reason; do NOT delete it, or the same
        non-finding is re-filed next run.
    - Never treat a pre-existing backlog REQ as a discovery candidate.
+   - EXIT: recording a finding ENDS the iteration. The next tick's dispatch
+     picks it up at (b). Do not fall through to step 2 in the same iteration.
 
 2. Propose (only when the fix has a second plausible approach): write
    decisions/adr-NN-*.md, status Proposed. Problem Statement = the observed
@@ -130,8 +142,11 @@ THE TWO REPOS USE DIFFERENT BRANCHES. This is deliberate.
 
 7. Fix a defect REQ. Reached only from dispatch (0b). One REQ per iteration.
    BEFORE touching code apply the DECISION TEST: if you can name a second
-   plausible approach, STOP -- this is a decision, not a defect. Leave the REQ
-   Open, note the approaches you named, and let step 2 raise it as an ADR.
+   plausible approach, STOP -- this is a decision, not a defect. Mark the REQ
+   `blocked: is a decision, not a defect -- <the approaches you named>` and end
+   the iteration. Dispatch skips blocked REQs, so the queue cannot livelock on
+   an item that fails the same test every tick. A human reading the named
+   approaches can reopen it as an ADR.
    A `lookups.json` entry, a missing `type_slugs` key, or a slug-derivation fix
    is one obvious change. "Handle non-English sets better" is not -- a prefix
    table, a per-site rule set, and a routing rewrite are three approaches, and
@@ -143,8 +158,9 @@ THE TWO REPOS USE DIFFERENT BRANCHES. This is deliberate.
    - Make the smallest change that turns that test green.
    - GATE C on the diff. Pass -> set the REQ to Done with the commit reference,
      and commit.
-   - Cannot fix it? Record `blocked: <reason>` in the REQ's Notes and stop.
-     Dispatch skips blocked REQs, so the queue cannot livelock.
+   - Cannot fix it? Record `blocked: cannot fix -- <reason>` in the REQ's Notes
+     and stop. Same marker as the decision-test exit above: dispatch only needs
+     "skip this, reason follows".
 
 ## State
 .claude/loop-state.json holds progress (GITIGNORED -- scratch, not history:

@@ -4,23 +4,16 @@
      Bare `/loop` runs this file. Any prompt argument makes /loop ignore it
      entirely, so to supply your own candidates the prompt has to point back:
 
-       /loop follow .claude/loop.md, but use these candidate findings
-       instead of running check-table/check-url: <candidates>
+       /loop follow .claude/loop.md, but use these candidate pain points
+       instead of spawning pain-discovery: <candidates>
      -->
 
-# Loop: close one unit of work per attempt for 13pylabel -- a confirmed
-# mapping/lookup defect fixed, else a decision proposed as an ADR
+# Loop: close one unit of work per attempt for 13pylabel -- a decision proposed
+# as an ADR, else a confirmed mapping/lookup defect fixed
 
-13pylabel is a personal pipeline; nobody else runs it, so there is no external
-pain to research. Do NOT search the web for user pain points -- that source is
-empty here, and the first instantiation of this loop shape burned five runs
-discovering the equivalent mistake.
-
-Demand comes from the pipeline's own output checked against reality:
-`check-table` and `check-url` (this wiki's CLAUDE.md) have already found three
-real silent bugs this way -- a set-code slug flaw that made every English
-sealed URL wrong, a `non_english_prefixes` routing collision, and a missing
-`type_slugs` entry.
+13pylabel is being matured into a tool other people can use, so pain reported by
+people generating labels, barcodes and sheet-fed PDFs is real demand evidence.
+The pipeline's own bug list is maintenance, not direction.
 
 Code: ../13pylabel. Authoritative: `Implementation.md`, `Conventions.md`,
 `Requirements.md`.
@@ -48,20 +41,25 @@ To run tests, use exactly this single command -- no `cd`, no pipe:
 
     PIPENV_PIPFILE=/Users/dennislwm/fx-git-pull/13pylabel/Pipfile PYTHONPATH=/Users/dennislwm/fx-git-pull/13pylabel pipenv run pytest --rootdir /Users/dennislwm/fx-git-pull/13pylabel /Users/dennislwm/fx-git-pull/13pylabel/tests/ -q
 
-To re-export a table (what `check-table` step 2 needs), use the project's own
-Makefile target as ONE command -- never reconstruct the export by hand:
-
-    make -C /Users/dennislwm/fx-git-pull/13pylabel stage-<table>
-
-The recipe chains `cd ../13coda-cli/app && pipenv run python coda.py
-export-table` internally, but that chain is inside make, so the agent runs a
-single command and nothing prompts. Reconstructing it as Bash would chain, and
-would also duplicate the doc/table IDs the Makefile already holds.
-
 Append `-k <expr>` to narrow to one test. `PIPENV_PIPFILE` is what replaces the
 `cd` -- pipenv resolves the virtualenv from the Pipfile it is pointed at, not
 from `--rootdir`. Omitting it creates a stray virtualenv in the wrong project
 and the run fails with "pytest could not be found".
+
+`check-table`/`check-url` re-export internally. When one of them needs a fresh
+export, use the project's own Makefile target as ONE command -- never
+reconstruct the export by hand:
+
+    make -C /Users/dennislwm/fx-git-pull/13pylabel stage-<table>
+
+The recipe chains `cd ../13coda-cli/app && pipenv run python coda.py
+export-table` internally, but that chain is inside make, so nothing prompts.
+NOTE this target writes `input/<table-slug>.csv`, while `check-table` step 2
+requires a TEMP file. Restore afterwards as a separate command:
+`git -C /Users/dennislwm/fx-git-pull/13pylabel checkout input/`.
+
+Running this export on its own is NOT discovery. Its row count is not a finding
+and not a stop reason -- see step 1.
 
 ## Setup (idempotent, safe to repeat each wake)
 THE TWO REPOS USE DIFFERENT BRANCHES. This is deliberate.
@@ -82,42 +80,66 @@ THE TWO REPOS USE DIFFERENT BRANCHES. This is deliberate.
    a. Any ADR with status Approved -> implement it (step 5), lowest number
       first.
    b. Else any Open LOOP-SURFACED REQ -> fix it (step 7). Loop-surfaced means
-      its Notes carry a confirming rung from check-table/check-url. Skip any
-      whose Notes say `blocked:`. Take the LAZIEST first -- fewest lines and
-      files changed, not the oldest.
+      its Notes carry a confirming rung from check-table/check-url or a defect
+      gate verdict. Skip any whose Notes say `blocked:`. Take the LAZIEST first
+      -- fewest lines and files changed, not the oldest.
    c. Else -> discover (step 1).
 
-1. Discover: pick one onboarded table and run `check-table <table>`, then
-   `check-url <table>`, per this wiki's CLAUDE.md. Every finding they report is
-   a candidate.
-   - Nothing reported -> self-stop, print "no findings: nothing to do". This is
-     a CORRECT outcome, not a failure. The catalog refills as cards are bought,
-     so the source is event-driven, not exhausted.
-   - DEFECT GATE: those two commands ARE the gate. Do not write a second one.
-     Their ladders end in "unverified, never silently assume correct" and they
-     never write files, so a finding they CONFIRMED (a URL that resolved to a
-     404 or the wrong page, a missing lookup key with a proposed entry, a blank
-     derived field traced to a real gap) is already verified against live data.
-     - CONFIRMED -> append a REQ row (status Open) naming the affected table
-       and rows, the proposed fix, and WHICH RUNG confirmed it.
-     - "unverified" or "no plausible URL exists" -> NOT a defect. Record the
-       row as Rejected with that reason; do NOT delete it, or the same
-       non-finding is re-filed next run.
-   - Never treat a pre-existing backlog REQ as a discovery candidate.
-   - EXIT: recording a finding ENDS the iteration. The next tick's dispatch
-     picks it up at (b). Do not fall through to step 2 in the same iteration.
+1. Discover ONE decision candidate: spawn the `pain-discovery` subagent. It owns
+   the search, the source ladder, the eligibility gate and the ranking; do not
+   duplicate them here. If candidates were supplied at invocation, pass them
+   through to it.
 
-2. Propose (only when the fix has a second plausible approach): write
-   decisions/adr-NN-*.md, status Proposed. Problem Statement = the observed
-   failure, citing the rows and rungs; user-perspective title; >= 2 Considered
-   Options. Register in `Decisions.md`.
+   DECISION SOURCE (primary): other people's pain with comparable label/QR/PDF
+   tools. FALLBACK 1: upstream 13coda-cli -- its wiki's Requirements.md,
+   Deferred.md and decisions/, plus the SHAPE of exported data against
+   mappings/*.json. FALLBACK 2: ../20playradar.wiki blips, reframed from
+   solution into the problem they would solve here, judged by GATE A.
+
+   NOT a decision source: check-table, check-url (defect diagnostics only), and
+   the pre-loop REQ backlog.
+
+   - Returns NOTHING -> self-stop, print "no candidate: nothing to do".
+   - Returns a CANDIDATE -> put every entry in its DEFECTS list through the
+     DEFECT GATE below first, then carry CANDIDATE, EVIDENCE, LOCAL and SOURCE
+     into step 2.
+
+   An empty print queue is NOT a stop condition. Zero exported rows silences
+   check-table/check-url only; the decision sources above do not read row
+   counts. A tick that finds zero rows continues to step 2 with its candidate.
+
+   DEFECT GATE (spawn `label-verifier` with the DEFECT rubric -- NOT the ADR
+   rubric. A defect is VERIFIED, never decided, so it has no human gate):
+   `check-table`/`check-url` (this wiki's CLAUDE.md) ARE the gate
+   for pipeline defects -- do not write a second one. Their ladders end in
+   "unverified, never silently assume correct" and they never write files, so a
+   finding they CONFIRMED is already verified against live data. For a defect
+   reported by pain-discovery with a file:line trace, apply three checks: the
+   trace verifies against the code; nothing sanctions the behaviour or forbids
+   the obvious fix; not already covered by a REQ.
+     - CONFIRMED -> append a REQ row (status Open) naming the affected table and
+       rows or the file:line, the proposed fix, and WHICH RUNG confirmed it.
+     - "unverified" / "no plausible URL exists" / DISCARD -> NOT a defect.
+       Record the row as Rejected with that reason; do NOT delete it, or the
+       same non-finding is re-filed next run.
+     - REFRAME -> correct the framing, then record.
+   - Never treat a pre-existing backlog REQ as a discovery candidate.
+   - EXIT: recording a defect does NOT end the iteration. The candidate still
+     carries into step 2; dispatch picks the defect up at (b) on a later tick.
+     The tick ends at steps 2-4 or step 7.
+
+2. Propose: write decisions/adr-NN-*.md, status Proposed. Problem Statement =
+   the pain point, citing the evidence URLs so the human can check them at
+   GATE B; user-perspective title; >= 2 Considered Options. Register in
+   `Decisions.md`.
 
 3. GATE A (ponytail, automated): spawn the `label-verifier` subagent on the
    Proposed ADR. Rubric = ponytail + ADR-format rules.
    - CONFIRMED -> set the ADR's status to Rejected, append the findings
      VERBATIM under a `## Gate A Findings` heading, leave it registered in
      `Decisions.md`, then STOP. Do NOT erase it: the Rejected record is what
-     stops the same idea being re-proposed on a later run.
+     stops the same idea being re-proposed on a later run, and for a radar-
+     sourced candidate it is what retires that blip permanently.
    - PLAUSIBLE -> revise once.
    - Pass -> proceed.
 
@@ -170,6 +192,11 @@ pass/CONFIRMED/PLAUSIBLE) and any stop or escalation reason, so a separate
 session can inspect the run out of band. Verbatim verifier findings go in the
 ADR itself, not here.
 
+Any defect noticed while investigating -- even one unrelated to the candidate --
+goes through the DEFECT GATE in step 1 and is recorded by its verdict. These
+incidental findings are often worth more than the ADR that surfaced them, and
+they are lost if only mentioned in conversation.
+
 ## Cadence
 Schedule the next wakeup at 600 seconds (10 minutes).
 
@@ -183,4 +210,6 @@ Never write to Coda (the `Printed` write-back is manual by design), never send
 anything to a printer, and never read secrets.
 
 Read-only fetches to pricecharting.com and snkrdunk.com ARE permitted -- they
-are how `check-url` works. Any other external network call: escalate.
+are how `check-url` works. Web research into comparable tools is permitted and
+is the loop's primary decision source. Any other external network call:
+escalate.

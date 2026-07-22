@@ -3,6 +3,9 @@
     "allow": [
       "Read(//Users/dennislwm/fx-git-pull/13pylabel/**)",
       "Read(//Users/dennislwm/.local/share/virtualenvs/**)",
+      "Read(//Users/dennislwm/fx-git-pull/13coda-cli.wiki/**)",
+      "Read(//Users/dennislwm/fx-git-pull/13coda-cli/**)",
+      "Read(//Users/dennislwm/fx-git-pull/20playradar.wiki/**)",
       "Edit(**)",
       "Edit(.claude/loop-state.json)",
       "Edit(//Users/dennislwm/fx-git-pull/13pylabel/**)",

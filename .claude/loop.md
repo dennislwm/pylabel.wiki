@@ -90,6 +90,12 @@ THE TWO REPOS USE DIFFERENT BRANCHES. This is deliberate.
       its Notes carry a confirming rung from check-table/check-url or a defect
       gate verdict. Skip any whose Notes say `blocked:`. Take the LAZIEST first
       -- fewest lines and files changed, not the oldest.
+      A pre-loop backlog REQ is NEVER loop-surfaced, whatever evidence it
+      carries -- provenance, not evidence quality, is what bars it, or any
+      backlog item becomes eligible simply by being annotated later. The
+      operator hands one over by adding `loop: take` to its Notes; treat that
+      marker, and nothing else, as the trigger. Never hand-write a gate verdict
+      the gate did not issue.
    c. Else -> discover (step 1), UNLESS a decision record is already parked as
       Proposed. Never manufacture a second decision while the first awaits a
       call: each Proposed ADR excludes its problem space from future discovery,

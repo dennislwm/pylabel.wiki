@@ -75,7 +75,14 @@ THE TWO REPOS USE DIFFERENT BRANCHES. This is deliberate.
   every config fix through a merge-forward.
 
 ## Each iteration (one unit of work)
-0. Dispatch -- do exactly ONE of these, in order. Fix what is known before
+0. BEFORE dispatch: if any ADR is status Proposed, print its title, its
+   Considered Options and the trade-off awaiting a call. Then dispatch as
+   normal -- printing is not a unit of work and never consumes the tick.
+   Proposed means GATE B is INCOMPLETE, not resolved. An unprinted Proposed ADR
+   is invisible to dispatch forever while silently excluding its problem space
+   from every future discovery.
+
+   Dispatch -- do exactly ONE of these, in order. Fix what is known before
    hunting for more.
    a. Any ADR with status Approved -> implement it (step 5), lowest number
       first.
@@ -83,7 +90,12 @@ THE TWO REPOS USE DIFFERENT BRANCHES. This is deliberate.
       its Notes carry a confirming rung from check-table/check-url or a defect
       gate verdict. Skip any whose Notes say `blocked:`. Take the LAZIEST first
       -- fewest lines and files changed, not the oldest.
-   c. Else -> discover (step 1).
+   c. Else -> discover (step 1), UNLESS a decision record is already parked as
+      Proposed. Never manufacture a second decision while the first awaits a
+      call: each Proposed ADR excludes its problem space from future discovery,
+      so an unanswered queue silently narrows the search space. Parked decision
+      and nothing at (b)? Self-stop, print
+      "decision parked: <title> awaits GATE B".
 
 1. Discover ONE decision candidate: spawn the `pain-discovery` subagent. It owns
    the search, the source ladder, the eligibility gate and the ranking; do not
@@ -143,9 +155,13 @@ THE TWO REPOS USE DIFFERENT BRANCHES. This is deliberate.
    - PLAUSIBLE -> revise once.
    - Pass -> proceed.
 
-4. GATE B (human): request a decision on the Proposed ADR. In-session: ask now.
-   Out-of-band: park, escalate, self-stop; the decision arrives via an ADR
-   status edit on relaunch.
+4. GATE B (human): print the ADR's title, its Considered Options and the
+   trade-off, then park it as Proposed and continue. Do NOT branch on whether a
+   human is present -- there is no signal for that, and guessing wrong costs a
+   decision the operator was sitting there ready to make. A present operator
+   answers from what was printed; an absent one loses nothing, since step 0
+   reprints it every tick until it is decided. The decision arrives as an ADR
+   status edit.
    - Accept -> status Approved; proceed to implement.
    - Edit -> apply the changes; re-run GATE A; pass -> Approved.
    - Defer -> add a `Deferred.md` entry with an "Add when" trigger and erase

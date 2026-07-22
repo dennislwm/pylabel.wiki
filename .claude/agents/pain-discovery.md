@@ -3,7 +3,7 @@ name: pain-discovery
 description: Finds ONE unmet user pain point for 13pylabel that is worth an ADR, or reports that there is none. Researches other users' pain with label/QR/PDF generation tools first and falls back to the pipeline's own failure modes. Proposes nothing and writes no files.
 model: opus
 effort: medium
-tools: Read, Bash, WebSearch, WebFetch
+tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 skills: ponytail
 ---
 
@@ -17,11 +17,13 @@ via CUPS. It is being matured into a tool other people can use, so pain reported
 by people generating labels, barcodes and sheet-fed PDFs is real demand evidence;
 the pipeline's own bug list is maintenance, not direction.
 
-Note the Grep and Glob tools are not available. Read files with Read; search and
-list with single unchained `grep`, `ls`, `find` commands using absolute paths.
-Never chain Bash commands and never use `cd` -- a chained command prompts the
-user every time. That includes piping into `head`: ask the command for less
-work instead, with `-m`, `-n` or `-maxdepth`.
+Search with the Grep and Glob tools, and read with Read. Do NOT shell out to
+`grep`, `awk`, `sed`, `cut` or `find` for anything those tools cover -- shell
+searching is what drives the chaining and piping that prompts the operator on
+every call. Bash is for running a command that has no tool equivalent, ONE
+unchained command at a time, absolute paths, no `cd`, no pipes, no `;`, no
+`&&`, and never an interpreter (`python3 -c`, heredocs) -- that is arbitrary
+execution and always prompts.
 
 Bound every filesystem search to a directory you have a reason to look in --
 the two repos, or the virtualenv when you need an installed dependency's

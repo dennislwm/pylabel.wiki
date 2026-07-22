@@ -14,3 +14,4 @@ Code-level and implementation conventions are tracked separately in [Conventions
 | [ADR-006](decisions/adr-06-explicit-row-selection.md) | User Wants Every Print Job to Be an Explicit, Deliberate Row Selection | Superseded | 2026-06-29 |
 | [ADR-007](decisions/adr-07-staged-export-pipeline.md) | User Wants to Review Exported Data Before Committing to a Print Run | Accepted | 2026-06-30 |
 | [ADR-008](decisions/adr-08-coda-native-curation.md) | User Wants to Curate Print Batches Directly in Coda Instead of Local CSV Files | Accepted | 2026-07-02 |
+| [ADR-009](decisions/adr-09-printer-registration-drift.md) | User Wants to Correct Their Own Printer's Registration Drift Without Editing the Label Template | Rejected | 2026-07-22 |

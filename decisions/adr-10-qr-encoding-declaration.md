@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Rejected
 date: 2026-07-22
 deciders: dennislwm
 ---
@@ -130,8 +130,56 @@ can act on the warning by editing the vendor name, and is not if they cannot.
 
 ## Decision Outcome
 
-*Pending -- this ADR is Proposed. Gate B has not been reached.*
+**Rejected at Gate B (2026-07-22): the failure this ADR exists to fix did not
+reproduce under a direct test.**
+
+The ADR was written from published evidence, not from an observed failure here.
+A controlled test was then run. `input/enctest.csv` (scratch, since deleted)
+carried two rows identical in every field except `vendor` -- one ASCII
+(`Buyandship Lvl5`), one Japanese (`ラッシュガード Lvl5`, taken verbatim from
+`../13coda-cli/app/output/ledger_live.csv`) -- rendered to one L7161 sheet so
+both QRs shared a symbol size, template and render path.
+
+Result: a dedicated QR reader app decoded **both** labels correctly, Japanese
+text included. The iPhone Camera app decoded **neither**, reporting "no usable
+data found" for the ASCII row as well.
+
+The ASCII row is the control, and it failed identically. Whatever the Camera app
+is refusing, it is not the encoding -- an all-ASCII payload is byte-identical
+under Latin-1 and UTF-8 and raises no ECI question at all. The observed cause is
+that iOS Camera acts only on payloads it recognises as actionable data types and
+declines a plain multi-line text payload; a QR reader app applies no such filter.
+That is a payload-*shape* problem and is now its own decision, not this one.
+
+No mojibake was observed on any reader, so every option here was answering a
+question the data does not ask:
+
+- Options 2 and 3 (declare UTF-8 via ECI) would trade a real, if uneven, reader
+  compatibility risk against a failure with no local instance.
+- Option 4 (transliterate) would destroy audit data to fix nothing.
+- Option 5 (warn on leaving Latin-1) would emit a warning on all 211 non-ASCII
+  rows describing a condition that has harmed no scan. A warning nobody can act
+  on is trained-away noise, and it would sit next to the blank-derived-field
+  warnings that do mean something.
+
+Option 1 (leave the encoding implicit) stands, by evidence rather than by
+default.
+
+This rejection is scoped to the evidence, not to the physics. Segno still emits
+undeclared UTF-8 on those 211 rows and the cited interoperability reports remain
+real. Re-open this if a reader is ever observed rendering mojibake from a
+13pylabel label -- at that point there is a reproducing case, and Option 3
+(declare only where needed) is the natural starting point, since the rows that
+work today provably cannot regress under it.
 
 ## Consequences
 
-*To be completed on acceptance.*
+- No code change. `app/pipeline.py:56` keeps `segno.make(payload, error="M")`.
+- The 211 Japanese-vendor rows continue to encode as undeclared UTF-8. Accepted
+  knowingly: no reader available here misreads them.
+- The Rejected record is what prevents this being re-proposed from the same
+  published evidence on a later loop run. The reproducing case named above is
+  the only thing that should reopen it.
+- The iPhone Camera finding is NOT retired by this rejection. It is a separate,
+  live pain point about payload shape (plain text vs. an actionable URL) and is
+  expected to surface as its own ADR.

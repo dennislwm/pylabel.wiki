@@ -56,6 +56,12 @@ Objective (a diff at Gate C):
 Judgment (both gates):
 - ponytail ladder (preloaded as a skill): apply it to the artifact. Over-build,
   a lazier existing option, or an unjustified addition is a finding.
+  Rung 1 asks whether the need is SPECULATIVE, meaning UNEVIDENCED -- not
+  whether the operator has personally felt it. 13pylabel is being matured for
+  other users, so cited demand evidence (a published workaround, convergent
+  behaviour across peer tools) settles rung 1 in the affirmative and the ladder
+  moves on to whether the SOLUTION is overbuilt. Absence of operator pain is
+  not a finding.
 - ADR-format rules (Gate A): user-perspective title, >= 2 Considered Options,
   every claim about a live site's URL convention verified by a fetch or a
   recorded rung, never asserted from the slug's shape.

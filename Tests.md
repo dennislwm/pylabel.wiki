@@ -35,5 +35,6 @@
 | TST-031 | `find_blank_derived_fields` lists row identifiers per `derived` field that renders blank; omits fields with no blanks | `tests/test_convert.py` | REQ-003 | Pass |
 | TST-032 | `set_to_slug` strips a `.5`-variant set-code prefix (e.g. `SV08.5`) in addition to the plain-integer case already covered by TST-007 | `tests/test_convert.py` | REQ-003 | Pass |
 | TST-033 | `build_payload` exits with a row-naming `[ERROR]` on a blank or missing `expense` instead of raising `ValueError`/`KeyError` mid-loop | `tests/test_pipeline.py` | REQ-006 | Pass |
+| TST-034 | Rendered QR payload's FIRST line is the row's `url` when populated (iOS Camera only acts on a leading URL) | `tests/test_pipeline.py` | REQ-016 | Pass |
 
 Run with: `make test`

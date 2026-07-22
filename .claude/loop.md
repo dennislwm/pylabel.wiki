@@ -33,6 +33,13 @@ every match at once with no diff; one such call elsewhere widened a fix across
 a whole file and cost three more calls to undo, the last computing line ranges
 from a file the earlier two had already rewritten.
 
+`sed -i` is not the only blind write. NEVER create or append to a file from
+Bash -- no `cat >> f <<'EOF'`, no `>`, no `tee`. Use Write or Edit. A heredoc
+append is a WRITE, so the `Edit(**)` permission never gates it and every one
+prompts; it also lands unreviewed text with no diff. Read files with the Read
+tool for the same reason: `cat`, `tail` and `head` are not allow-listed and
+each one costs a prompt for something Read does for free.
+
 Dependency source is at
 /Users/dennislwm/.local/share/virtualenvs/13pylabel-Cwm-epru/lib/python3.10/site-packages/
 Read it with the Read tool. Do not derive the path with `pipenv --venv`.
@@ -150,6 +157,10 @@ THE TWO REPOS USE DIFFERENT BRANCHES. This is deliberate.
    the pain point, citing the evidence URLs so the human can check them at
    GATE B; user-perspective title; >= 2 Considered Options. Register in
    `Decisions.md`.
+   Decision Drivers must carry `pain-discovery`'s EVIDENCE block VERBATIM -- one
+   line per url with its shape (workaround|convergent|unanswered|complaint). A
+   driver GATE A cannot check reads as unevidenced, and unevidenced is what
+   ponytail's rung 1 discards.
 
 3. GATE A (ponytail, automated): spawn the `label-verifier` subagent on the
    Proposed ADR. Rubric = ponytail + ADR-format rules.
@@ -225,7 +236,7 @@ incidental findings are often worth more than the ADR that surfaced them, and
 they are lost if only mentioned in conversation.
 
 ## Cadence
-Schedule the next wakeup at 600 seconds (10 minutes).
+Schedule the next wakeup at 1200 seconds (20 minutes).
 
 ## Boundaries
 Work only on claude/label-loop in ../13pylabel; this wiki commits to master.

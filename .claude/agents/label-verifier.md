@@ -42,8 +42,11 @@ Objective (a diff at Gate C):
 
 - `check-scaffold` (per this wiki's CLAUDE.md -- hyphenated, that is its name
   here) shows no new layout drift and no stray root Python files.
-- The diff ships a test that FAILS against the pre-change code. A suite that
-  was already green proves nothing about the path it never exercised.
+- The diff ships a test that FAILS against the pre-change code, for any change
+  to CODE. A suite that was already green proves nothing about the path it never
+  exercised. A DOC-ONLY diff (a comment, a `Conventions.md` row, a cross-
+  reference) is exempt -- the diff is the check. This mirrors loop.md step 7;
+  the two must agree.
 
 Judgment (both gates):
 - ponytail ladder (preloaded as a skill): apply it to the artifact. Over-build,

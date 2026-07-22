@@ -173,10 +173,15 @@ THE TWO REPOS USE DIFFERENT BRANCHES. This is deliberate.
    is one obvious change. "Handle non-English sets better" is not -- a prefix
    table, a per-site rule set, and a routing rewrite are three approaches, and
    naming even one disqualifies it.
-   - Write a test that FAILS against the current code. Lookup and slug fixes
-     are testable WITHOUT network: assert the derived value for one fixed input
-     row. No failing test, no fix -- a green suite proves nothing about a path
-     it never exercised.
+   - Write a test that FAILS against the current code, for any change to CODE.
+     Lookup and slug fixes are testable WITHOUT network: assert the derived
+     value for one fixed input row. No failing test, no fix -- a green suite
+     proves nothing about a path it never exercised.
+     A DOC-ONLY fix (a comment, a Conventions.md row, a cross-reference) ships
+     WITHOUT one: the diff is the check, and GATE C still grades it. Ponytail is
+     GATE C's rubric and already says trivial one-liners need no test. Without
+     this scoping, a doc-only REQ can neither be fixed nor honestly marked
+     `blocked:`, and dispatch reselects it every tick.
    - Make the smallest change that turns that test green.
    - GATE C on the diff. Pass -> set the REQ to Done with the commit reference,
      and commit.

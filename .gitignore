@@ -1,0 +1,3 @@
+# Loop progress scratch. Wipeable by design -- durable facts live in REQs,
+# ADRs and commits, so tracking this only produces merge noise.
+.claude/loop-state.json

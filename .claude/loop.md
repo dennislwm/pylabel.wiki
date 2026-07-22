@@ -33,12 +33,9 @@ every match at once with no diff; one such call elsewhere widened a fix across
 a whole file and cost three more calls to undo, the last computing line ranges
 from a file the earlier two had already rewritten.
 
-`sed -i` is not the only blind write. NEVER create or append to a file from
-Bash -- no `cat >> f <<'EOF'`, no `>`, no `tee`. Use Write or Edit. A heredoc
-append is a WRITE, so the `Edit(**)` permission never gates it and every one
-prompts; it also lands unreviewed text with no diff. Read files with the Read
-tool for the same reason: `cat`, `tail` and `head` are not allow-listed and
-each one costs a prompt for something Read does for free.
+NEVER write files from Bash (`cat >>`, `>`, `tee`) -- `Edit(**)` does not gate
+writes, so each one prompts and lands unreviewed text with no diff. Read with
+the Read tool, not `cat`/`tail`/`head`, for the same reason.
 
 Dependency source is at
 /Users/dennislwm/.local/share/virtualenvs/13pylabel-Cwm-epru/lib/python3.10/site-packages/

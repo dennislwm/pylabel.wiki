@@ -97,9 +97,16 @@ When `/wiki` is invoked without a recognized command, respond with:
 
 > This is the **13pylabel** wiki -- requirements, decisions, and test triage for a Python pipeline that generates Avery label sheet PDFs with QR codes from a card catalog CSV.
 >
-> Commands: `triage` | `add req` | `add test` | `add-table` | `check-table` | `check-url` | `check-scaffold`
+> Commands: `triage` | `add req` | `add test` | `add-table` | `check-table` | `check-url` | `check-scaffold` | `create loop` | `check loop` | `land` | `sync`
 
 Then stop. Do not run triage automatically.
+
+**Every command's report ends with a wire-back check.** If the run surfaced a
+lesson that would help a project sharing none of this code, put it to ponytail,
+then wire what survives into
+`../02claude-code/.claude/templates/wiki-project-CLAUDE.md` now, while the
+failure is still on screen. Most runs surface nothing generic, and saying
+nothing is the correct outcome.
 
 ### `triage`
 
@@ -183,3 +190,107 @@ Read-only scaffold audit of `../13pylabel`. Report without editing:
 | Root Python files | Any `.py` or Python config (`conftest.py`, `pytest.ini`) at repo root -- per Design consultations, belongs behind the Makefile, not a new root file |
 | Untracked artifacts | Files matching build/output patterns (`*.pdf`, `.DS_Store`, `__pycache__/`) not covered by `.gitignore` |
 | Makefile targets | Any CLI entry point (`__main__` block) in `app/` without a corresponding Makefile target |
+
+### `create loop`
+
+Scaffolds an autonomous-loop setup for `../13pylabel`, generated from
+`../02claude-code/.claude/templates/wiki-project-CLAUDE.md` alone -- never by
+copying another wiki's `.claude/`, which is unavailable on a fresh machine.
+
+Follow the template's `create loop` section verbatim, substituting: repo
+`../13pylabel`, this wiki, and a work step defining what a unit of work is here
+(see `Implementation.md` for the pipeline stages, `Requirements.md` for open
+REQs). Emit `loop.md` with Bash discipline ABOVE dispatch, the 3-way dispatch,
+the defect gate, GATE A/B/C, gitignored state, cadence, and boundaries that
+forbid pushing; plus `agents/<verifier>.md` and the allow-list.
+
+The verifier's rubric must name `check-scaffold` -- this wiki's hyphenated
+spelling -- not `check scaffold`. A rubric naming a command this file does not
+define sends the verifier after something undefined on every diff, silently.
+
+### `check loop`
+
+> **Config loads at session start.** `settings*.json` and subagent definitions
+> are read when a session begins, so a running loop executes the copy it loaded
+> and no later edit reaches it. Fixing a misbehaving loop means *stop it and
+> relaunch*. Check this first: if the loop's session predates the config, every
+> other finding below is unreliable.
+
+Read-only audit of the loop setup. Report without editing.
+
+| Check | What to surface |
+|---|---|
+| Loop spec | `.claude/loop.md` states a goal, a bound on the success path, a work step, an audit step spawning the verifier, an escalation contract (what STOPS vs. retries), and branch/secret/network boundaries |
+| Verifier subagent | `.claude/agents/*.md` has `model`, `effort`, `tools`, a rubric and an output contract; is referenced by name in loop.md; AND every command its own rubric names exists in this file. References run both ways |
+| State | loop.md names `.claude/loop-state.json` and that file is GITIGNORED. Anything that must survive belongs in a REQ, an ADR or a commit message |
+| Permissions | The allow-list covers EVERY mutation class the loop performs. `Write(path)` rules are INERT -- only `Edit(path)` gates file edits |
+| Tooling rules | loop.md's rules match the tools actually available, and forbid chained Bash -- `cd X && ...`, `&&`, `\|\|`, `;`, subshells, pipes, `$(...)`, `2>/dev/null` -- and editing by blind in-place regex (`sed -i`). These sit ABOVE the dispatch step |
+| Boundaries | loop.md forbids what a work branch cannot undo: pushing to any remote, production writes, secret reads, external network calls |
+| ADR integration | Each loop-produced ADR uses the standard status lifecycle and is registered in `Decisions.md`; the loop does not re-propose a gap already carrying an ADR |
+| Config placement | `loop.md`, the verifier and loop settings live on this wiki's default branch. `../13pylabel` branches; this wiki does NOT |
+| Terminal states | Every way the loop discards or declines work leaves a durable record where the exclusion check looks |
+| Everything recorded is gated | Whatever the loop writes passes a gate first. A path that writes on the producing agent's say-so files fabrications |
+| Gates match the artifact | A **decision** needs verifying AND deciding (GATE A + GATE B). A **defect** needs only verifying |
+| Fixes prove themselves | Any change ships a check that FAILS before it and passes after |
+| Internal consistency | loop.md does not contradict ITSELF: every referenced step exists and sits in the flow it belongs to, no two gates share a name |
+| Allow-list matches the spec | Re-check EVERY time a command is added to this file -- adding a command is an allow-list change and nothing links the two. Patterns are prefix matches: `Bash(git checkout *)` does not match `git -C /path checkout ...`. Paths outside this wiki need absolute `Read()`/`Edit()` entries |
+
+**After a run, audit the prompts.** Well-formed and still prompted -> CONFIG
+GAP, add the pattern. Malformed (chained, banned tool) -> AGENT ERROR, fix
+loop.md. **Never allow-list around an agent error.**
+
+Output: a short report. No file edits.
+
+### `land`
+
+Lands verified loop work: merges `../13pylabel`'s work branch into its default
+branch and pushes. Human-triggered -- loop.md Boundaries forbid the loop doing
+this.
+
+**Refuse to start if the loop may still be running.** Either signal is enough:
+- this wiki or `../13pylabel` has an unclean working tree
+- `.claude/loop-state.json` modified more recently than the wake cadence:
+  `find /Users/dennislwm/fx-git-pull/13pylabel.wiki/.claude/loop-state.json -mmin -<cadence>`
+  Use `-mmin`, not `-newermt` -- macOS `find` rejects a relative offset there.
+
+1. `git -C /Users/dennislwm/fx-git-pull/13pylabel merge --ff-only <work-branch>`
+
+   `--ff-only` IS the check. A diverged history is a human decision -- stop and
+   report. `not something we can merge` means the work branch does not exist,
+   the NORMAL state after a previous `land` and before the first tick: report
+   "nothing to land" and stop.
+
+2. Run the suite on the default branch. On failure, re-run on the pre-merge
+   commit and report only the NEW failures. Do not keep a list of known-failing
+   tests here -- it rots, and a stale list hides the regression it excuses.
+
+3. Push. If the output mentions bypassing a rule, record it in the report.
+
+4. Assert clean: working trees clean in both repos, default branch not ahead of
+   its remote. Do NOT delete the work branch -- after a fast-forward it equals
+   the default branch, and the next tick commits onto it again.
+
+Output: a short report. No file edits.
+
+### `sync`
+
+Audits THIS wiki's `CLAUDE.md` against
+`../02claude-code/.claude/templates/wiki-project-CLAUDE.md` and extends it.
+Additive only.
+
+1. **Applicability first.** This wiki has a sibling pipeline and a live artifact
+   set, so the template applies. A wiki with no implementation surface is a
+   personal wiki by design: report "not applicable" and stop.
+2. **Compare, allowing for functional equivalents.** A document or command doing
+   a canonical job under a different name is NOT a gap -- `check-scaffold` here
+   is canonical's `check scaffold`.
+3. **Present a gap table**, then put the proposed additions to ponytail. The
+   gate is NARROW: reject only what this project can never run (`create
+   scaffold`, since `../13pylabel` already exists), never what is not needed
+   yet. These commands exist so a project can ADOPT them.
+4. **NEVER remove.** Lines absent from canonical are this project's own, and a
+   longer CLAUDE.md than canonical is expected, not drift. Adapt canonical
+   wording to this project's paths and vocabulary.
+5. **Writes `CLAUDE.md` only.**
+
+Output: a short report.

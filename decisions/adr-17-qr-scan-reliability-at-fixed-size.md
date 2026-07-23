@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Rejected
 date: 2026-07-23
 deciders: dennislwm
 ---
@@ -119,8 +119,42 @@ none exists today.
 
 ## Decision Outcome
 
-Not yet decided -- pending GATE A / GATE B.
+**Rejected at Gate A (2026-07-23).** See Gate A Findings below: the cited
+evidence (one weak-tier complaint from an architecturally-similar-but-
+distinct tool, plus a generic Segno doc any user would encounter regardless
+of demand) does not clear ponytail rung 1 -- it is unevidenced, not merely
+unfelt locally, and the ADR's own concession documents that rather than
+excusing it.
 
 ## Consequences
 
-To be filled in once an option is accepted.
+- No code change. `app/pipeline.py:58` keeps `segno.make(payload,
+  error="M")` unconditionally.
+- The underlying concern (module density rising with payload length at a
+  fixed physical print size) is a real, verified property of QR encoding
+  (Gate A confirmed this), but is NOT evidenced as live pain for 13pylabel
+  or any genuinely comparable tool. Re-propose only if either a second,
+  architecturally comparable tool's users report the same failure, or a
+  13pylabel operator observes an actual decode failure on a printed sheet.
+- Gate A also flagged a smaller accuracy defect worth carrying into any
+  re-proposal: the "up to 12 conditional lines" LOCAL driver miscounted --
+  4 of the 13 listed fields (Date, Owner, Set, In) are unconditional in
+  `templates/qr_payload.txt`, so only 9 lines are actually conditional.
+
+## Gate A Findings
+
+VERDICT: CONFIRMED
+file: /Users/dennislwm/fx-git-pull/13pylabel.wiki/decisions/adr-17-qr-scan-reliability-at-fixed-size.md
+line: 26-53
+category: ponytail-rung1-speculative
+summary: The Decision Drivers do not clear ponytail rung 1 -- the cited demand evidence is a single weak-tier complaint from one architecturally-similar-but-distinct tool (whose own resolution abandoned software fixes entirely) plus a generic library doc recommending a setting that is universally true regardless of demand, not evidence convergent across multiple peer tools as this rubric requires to settle rung 1 affirmatively.
+failure_scenario: Per this wiki's rubric, "a single weak-tier complaint plus a generic library doc is much thinner than convergent evidence across multiple peer tools" -- that is precisely this ADR's evidence base (one blabel GitHub issue + Segno's own generic ECC-boosting doc, which any Segno user would encounter regardless of whether QR-density problems exist). No second peer tool, no 13pylabel operator report, no printed-sheet scan failure is cited. The ADR's own paragraph concedes "the evidence above is thin... No 13pylabel user or this repo's own scan history has reported a decode failure" -- this concession does not rescue rung 1, it documents the failure of rung 1 directly: the need is unevidenced, not merely unfelt locally. Gate A should reject or send back for stronger (or admittedly absent) evidence rather than advance to Gate B on this basis.
+
+VERDICT: PLAUSIBLE
+file: /Users/dennislwm/fx-git-pull/13pylabel.wiki/decisions/adr-17-qr-scan-reliability-at-fixed-size.md
+line: 13-14, 41-46
+category: adr-format
+summary: The "LOCAL (verified)" Decision Driver and the Context section both claim `templates/qr_payload.txt` renders "up to 12 conditional lines," then list 13 fields (Ref, Date, Owner, Platform, Vendor, Set, Type, Cert, Qty, Price, In, Out, url) -- four of which (Date, Owner, Set, In) are unconditional (no `{% if %}` guard) per the actual template.
+failure_scenario: A reader trusts the "verified" label and takes the payload as having 12 conditional (variable) lines; in fact only 9 lines are conditional (Ref, Platform, Vendor, Type, Cert, Qty, Price, Out, url) and the count doesn't even match the 13 items listed. This is evidence explicitly tagged "LOCAL (verified)" in Decision Drivers, which this wiki's ADR-format rules hold to a verified-not-asserted standard; the miscount/mislabeling is a small but real accuracy defect in that verified bullet.
+
+Cross-checks that held up (no findings): `app/pipeline.py:58` confirms `segno.make(payload, error="M")` exactly as cited; Implementation.md's Available Templates table confirms the 34mm (L7161) / 38.1mm (6572) QR image sizes cited in Context, correctly attributed per template; Option 3's claim that a version-threshold `[WARN]` would mirror `find_blank_derived_fields`'s existing pattern is accurate; the title is properly user-framed; frontmatter and all required ADR sections are present with 4 Considered Options; the general QR-encoding claim that raising error-correction level can force a larger QR version at a fixed data payload size is a real, verified property of QR encoding, not invented.

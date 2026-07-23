@@ -18,3 +18,4 @@ Code-level and implementation conventions are tracked separately in [Conventions
 | [ADR-010](decisions/adr-10-qr-encoding-declaration.md) | User Wants QR Codes to Decode Correctly on Any Scanner, Including Rows With Japanese Vendor Names | Rejected | 2026-07-22 |
 | [ADR-011](decisions/adr-11-printer-specific-print-options.md) | User Wants Their Own Printer's Settings Applied to the Print Job | Rejected | 2026-07-22 |
 | [ADR-012](decisions/adr-12-long-text-readability.md) | User Wants a Long Card Description to Stay Readable on the Printed Label Instead of Being Silently Cut Off | Rejected | 2026-07-22 |
+| [ADR-013](decisions/adr-13-camera-actionable-qr.md) | User Wants a Printed Label's QR Code to Open Directly in a Stock Phone Camera App | Rejected | 2026-07-23 |

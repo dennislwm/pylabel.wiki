@@ -1,5 +1,5 @@
 ---
-status: Approved
+status: Accepted
 date: 2026-07-23
 deciders: dennislwm
 ---
@@ -164,13 +164,16 @@ entirely by not wrapping anything.
 
 ## Decision Outcome
 
-**Accepted at Gate B (2026-07-23): Option 4.** Add a `Pylabel` class
-(constructor takes template/mapping paths; methods wrap `build_payload`,
+**Accepted (2026-07-23): Option 4.** Add a `Pylabel` class (constructor
+takes template/mapping paths; methods wrap `build_payload`,
 `card_to_qr_b64`, `convert`, returning plain values, raising plain
 exceptions, no CLI-framework code inside the class). `pipeline.py`'s
 `main()` becomes the thin CLI layer, calling into `Pylabel` and keeping its
-existing `sys.exit`/print/`lp` side effects. Proceeding to implementation on
-`claude/label-loop`, then Gate C.
+existing `sys.exit`/print/`lp` side effects. Implemented on
+`claude/label-loop`, commit `c1ec825`. Gate C: PASS (38/38 tests, including
+3 new `Pylabel` tests that failed against pre-change code and pass after;
+check-scaffold clean; `main()`'s validation/exit/print/lp behavior
+unchanged).
 
 ## Consequences
 

@@ -20,3 +20,4 @@ Code-level and implementation conventions are tracked separately in [Conventions
 | [ADR-012](decisions/adr-12-long-text-readability.md) | User Wants a Long Card Description to Stay Readable on the Printed Label Instead of Being Silently Cut Off | Rejected | 2026-07-22 |
 | [ADR-013](decisions/adr-13-camera-actionable-qr.md) | User Wants a Printed Label's QR Code to Open Directly in a Stock Phone Camera App | Rejected | 2026-07-23 |
 | [ADR-014](decisions/adr-14-cross-platform-install.md) | User Wants the Pipeline to Install Without Opaque Native-Library Failures on Windows and Mac | Rejected | 2026-07-23 |
+| [ADR-015](decisions/adr-15-linear-barcode-symbology.md) | User Wants Labels Scannable by Linear-Barcode-Only Hardware, Not Only QR Scanners | Rejected | 2026-07-23 |

@@ -1,5 +1,5 @@
 ---
-status: Rejected
+status: Approved
 date: 2026-07-23
 deciders: dennislwm
 ---
@@ -66,8 +66,12 @@ signal, not inferred from external pain.
     `votd`) return plain values; no `click`, `print`, or `sys.exit` anywhere
     in the file. Wrapped by `../13pybiblia/src/pybiblia/cli.py:15`
     `class Biblia(object)`, whose constructor does
-    `self.objBiblia = Pybiblia(self.API_KEY)` and whose methods are each one
-    line: call the library method, print/format the result.
+    `self.objBiblia = Pybiblia(self.API_KEY)` and whose methods are each a
+    short call-then-print pair -- 2 statements for `content`/`search`/`toc`
+    (call the library method, then `print`/`self.print_result` the result),
+    4 for `votd` (`../13pybiblia/src/pybiblia/cli.py:49-53`, which calls the
+    library twice before printing) -- not one line, but a small, fixed
+    two-statement shape per method.
   - `../13pydocker-cli/biblia/pybiblia.py:16` and
     `../13pydocker-cli/biblia/biblia.py:15` -- the identical
     `Pybiblia`/`Biblia` split, copied into a second repo.
@@ -139,12 +143,14 @@ exceptions, no `click`/`argparse`/`sys.exit`/`print` anywhere in the class).
 `pipeline.py`'s existing `main()` becomes the thin CLI layer: parse args,
 construct a `Pylabel`, call its methods, and keep doing its own
 `sys.exit`/print/`lp` side effects exactly as today -- mirroring
-`Biblia.content()`'s one-line "call the library method, print the result"
-shape.
+`Biblia.content()`'s call-then-print shape (call the library method, then
+print/format the result in a short, fixed second statement).
 
 Pro: reuses a pattern this operator has already built and proven three
 times (`Pybiblia`/`Biblia`, `../13pydocker-cli`'s copy, `Pycoda`/`Coda`),
-so the design cost is zero -- only the wrapping is new, not the shape. Gives
+so the design cost is low, not zero -- the wrapping in `main()` still needs
+the same short call-then-print (or call-then-exit) statement per site
+`Biblia`/`Coda` use, not a free rename. Gives
 importers a genuinely ergonomic single-object API (Option 2's gap) without
 inventing new architecture (Option 3's gap) or rewriting `main()`'s
 argparse/exit/print behavior (Option 3's risk) -- `main()` keeps its exact
@@ -158,46 +164,40 @@ entirely by not wrapping anything.
 
 ## Decision Outcome
 
-**Rejected at Gate A (2026-07-23), second pass.** See Gate A Findings below:
-the Option 4 driver misstated its own cited precedent -- `Biblia`/`Coda`'s
-wrapper methods are 2-4 lines each (call plus print), not the "one line"
-claimed, which overstated how free Option 4's "design cost is zero" claim
-actually is.
+**Accepted at Gate B (2026-07-23): Option 4.** Add a `Pylabel` class
+(constructor takes template/mapping paths; methods wrap `build_payload`,
+`card_to_qr_b64`, `convert`, returning plain values, raising plain
+exceptions, no CLI-framework code inside the class). `pipeline.py`'s
+`main()` becomes the thin CLI layer, calling into `Pylabel` and keeping its
+existing `sys.exit`/print/`lp` side effects. Proceeding to implementation on
+`claude/label-loop`, then Gate C.
 
 ## Consequences
 
-- No code change. `app/pipeline.py`/`app/convert.py` remain flat scripts.
-- The underlying want (library-importability) is NOT retired by this
-  rejection -- both Gate A passes found only wording/framing defects, never
-  a merits objection to the goal itself. Re-propose with the wrapper-method
-  line-count claim corrected (2-4 lines, call-then-print, not one line) and
-  the "design cost is zero" claim in Option 4's Pro section scoped down to
-  match -- the SHAPE (pure class + thin CLI wrapper) is still a valid,
-  well-evidenced precedent, only the ergonomic-cost claim about it was
-  wrong.
-- Pattern for future ADRs in this loop: this is the third of three drafted
-  in this session to fail Gate A each on a distinct kind of unverified
-  claim (ADR-014: evidence not verbatim; ADR-015: unrelated tool
-  mischaracterized as comparable; ADR-016 pass 1: operator's own statement
-  framed as primary rung-1 evidence; ADR-016 pass 2: a real precedent's
-  code misquoted on line-count). Every quoted code shape in a Decision
-  Driver needs the same verification as an external tool's API before being
-  asserted, not just the tool's existence/dependency.
+- `app/pipeline.py` gains a `Pylabel` class; `main()` is rewired to
+  construct one and call its methods instead of calling the bare functions
+  directly, but keeps its exact current argparse/validation/exit/print/`lp`
+  behavior.
+- A second Python project can now `import` `Pylabel` from `app/pipeline.py`
+  and call `build_payload`/`card_to_qr_b64`/`convert` without going through
+  the CLI, satisfying the confirmed audience scope (CLI users and library
+  importers).
+- Establishes this operator's `Py<Name>`/`<Name>` convention (already used
+  in `13pybiblia`, `13pydocker-cli`, `13coda-cli`) in 13pylabel for the
+  first time -- future importable additions here should follow the same
+  shape rather than reinventing one.
 
-## Gate A Findings
+## Gate A History
 
-VERDICT: CONFIRMED
-file: decisions/adr-16-importable-library.md
-line: 68-70
-category: adr-format
-summary: The Decision Driver misstates the cited evidence -- it claims Biblia's wrapper methods "are each one line" but the actual code in ../13pybiblia/src/pybiblia/cli.py shows every method is two or more statements (a call plus a separate print/print_result call, and votd is four lines: two calls, two prints).
-failure_scenario: A reader trusts the driver's claim that this operator's established pattern produces one-line wrapper methods and picks Option 4 partly on that ergonomic promise; when Option 4 is implemented, pipeline.py's main() wrapper methods turn out to need the same two-statement (call-then-print) shape as Biblia/Coda, not the single line the ADR promised as precedent, so the "design cost is zero" claim in Option 4's Pro section (line 145-147) is overstated on this specific point.
-
-Supporting verification (from the re-run, not separate findings):
-- `../13pybiblia/src/pybiblia/pybiblia.py:16` `class Pybiblia()` confirmed: zero click/sys.exit calls, constructor takes only the API key.
-- `../13pybiblia/src/pybiblia/cli.py:15` `class Biblia(object)` confirmed, wraps a `Pybiblia` instance, but methods are 2 (content, search, toc) to 4 (votd) lines, not one line.
-- `../13pydocker-cli/biblia/pybiblia.py` and `biblia.py` confirmed as an identical copy of the split, same multi-line wrapper shape.
-- `../13coda-cli/app/common/pycoda.py:5`/`app/coda.py:9` confirmed matching split; `Pycoda` returns `json.dumps({"error": str(e)})` on failure as claimed; `Coda`'s wrapper methods are also 2-4 lines, not one line.
-- `../13pyaction` and `../13pynlb` confirmed zero `^class ` matches (flat scripts).
-- The first-pass OPERATOR DIRECTIVE finding is fixed: now framed as "SCOPE CONFIRMATION (corroborating, not the deciding fact)", with blabel's CONVERGENT evidence restored as primary.
-- Option 4 vs Option 2 is not left ambiguous: Decision Outcome correctly states "pending GATE B", and each option's Pro/Con is internally consistent.
+- Pass 1: PLAUSIBLE. Finding: "OPERATOR DIRECTIVE" was framed as the
+  primary rung-1-settling Decision Driver instead of the independently
+  verified blabel evidence. Fixed: demoted to "SCOPE CONFIRMATION,
+  corroborating, not the deciding fact"; blabel's CONVERGENT evidence
+  restored as primary.
+- Pass 2: CONFIRMED (rejected, then reopened for this fix). Finding:
+  Option 4's driver claimed `Biblia`/`Coda` wrapper methods "are each one
+  line," but the actual code (`../13pybiblia/src/pybiblia/cli.py:37-53`) is
+  a call-then-print pair -- 2 statements for `content`/`search`/`toc`, 4 for
+  `votd`. Fixed: driver and Option 4's Pro section now state the correct
+  2-4-statement, call-then-print/exit shape and describe the design-cost
+  saving as "low, not zero."

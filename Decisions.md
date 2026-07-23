@@ -22,3 +22,4 @@ Code-level and implementation conventions are tracked separately in [Conventions
 | [ADR-014](decisions/adr-14-cross-platform-install.md) | User Wants the Pipeline to Install Without Opaque Native-Library Failures on Windows and Mac | Rejected | 2026-07-23 |
 | [ADR-015](decisions/adr-15-linear-barcode-symbology.md) | User Wants Labels Scannable by Linear-Barcode-Only Hardware, Not Only QR Scanners | Rejected | 2026-07-23 |
 | [ADR-016](decisions/adr-16-importable-library.md) | User Wants 13pylabel Importable as a Library, Not Only Runnable as a CLI | Accepted | 2026-07-23 |
+| [ADR-017](decisions/adr-17-qr-scan-reliability-at-fixed-size.md) | User Wants a Printed Label's QR Code to Scan Reliably on Ordinary Scanners as Its Payload Grows | Proposed | 2026-07-23 |

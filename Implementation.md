@@ -2,6 +2,20 @@
 
 Path C pipeline: CSV -> QR codes -> Avery 6572 label sheet PDF -> CUPS printer.
 
+## Invariants
+
+Standing architectural guarantees a later ADR may assume still hold. Added on
+the first ADR-to-ADR dependency found; not built speculatively.
+
+- **Print-batch curation is `Printed`-flag-based, never row-deletion-based.** A
+  row's presence in an export does not signal "to print" -- its `Printed`
+  column does. Established by [ADR-008](decisions/adr-08-coda-native-curation.md),
+  which superseded [ADR-006](decisions/adr-06-explicit-row-selection.md)'s
+  original delete-to-curate mechanism. Note:
+  [ADR-007](decisions/adr-07-staged-export-pipeline.md)'s Consequences still
+  claim to be "composable with ADR-006" as an independent safety layer -- that
+  claim is stale post-ADR-008 and has not yet been corrected (see REQ backlog).
+
 ## File Structure
 
 ```

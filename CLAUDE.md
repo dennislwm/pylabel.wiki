@@ -49,7 +49,7 @@ ADRs follow the full format defined in [`../20playradar.wiki/ADR.md`](../20playr
 
 - Frontmatter: `status`, `date`, `deciders`
 - Sections: Context and Problem Statement, Decision Drivers, Considered Options (minimum two), Decision Outcome, Consequences
-- Status values: `Proposed`, `Accepted`, `Deprecated`, `Superseded`
+- Status values: `Proposed`, `Approved`, `Rejected`, `Accepted`, `Deprecated`, `Superseded`. `Rejected` = proposed but declined, never adopted (kept as a record of the decision). `Approved` = GATE B accepted it, not yet implemented. `Accepted` = GATE C passed after implementation -- these are two distinct states in the loop's own flow (`Proposed` -> GATE B accept -> `Approved` -> implement -> GATE C pass -> `Accepted`), not interchangeable words for the same thing. A `Proposed` record can also carry a `Held: <reason>` line (see `create loop`'s GATE B) -- this is a modifier on `Proposed`, not a seventh status value.
 - Files: `decisions/adr-NN-short-title.md`; register in `Decisions.md` index after creating
 
 ADR titles are framed from the user's perspective ("User wants X") not the implementation ("Use Y instead of Z").
@@ -194,6 +194,7 @@ Read-only scaffold audit of `../13pylabel`. Report without editing:
 | Root Python files | Any `.py` or Python config (`conftest.py`, `pytest.ini`) at repo root -- per Design consultations, belongs behind the Makefile, not a new root file |
 | Untracked artifacts | Files matching build/output patterns (`*.pdf`, `.DS_Store`, `__pycache__/`) not covered by `.gitignore` |
 | Makefile targets | Any CLI entry point (`__main__` block) in `app/` without a corresponding Makefile target |
+| Dependency pins | Every package in `Pipfile` is version-pinned (`==x.y.z` or a bounded range); a bare `"*"` is a gap -- an unconstrained package can silently resolve to a breaking new major/pre-release version on a fresh `pipenv install`, with no code change to point to. Give it a `make check-pins` target per Design consultations' entry-point rule, not a raw command. This also becomes part of GATE C automatically once the target exists, since GATE C already names `check-scaffold` as one of its components |
 
 ### `create loop`
 
@@ -220,30 +221,19 @@ define sends the verifier after something undefined on every diff, silently.
 > relaunch*. Check this first: if the loop's session predates the config, every
 > other finding below is unreliable.
 
-Read-only audit of the loop setup. Report without editing.
-
-| Check | What to surface |
-|---|---|
-| Loop spec | `.claude/loop.md` states a goal, a bound on the success path, a work step, an audit step spawning the verifier, an escalation contract (what STOPS vs. retries), and branch/secret/network boundaries |
-| Verifier subagent | `.claude/agents/*.md` has `model`, `effort`, `tools`, a rubric and an output contract; is referenced by name in loop.md; AND every command its own rubric names exists in this file. References run both ways |
-| State | loop.md names `.claude/loop-state.json` and that file is GITIGNORED. Anything that must survive belongs in a REQ, an ADR or a commit message |
-| Permissions | The allow-list covers EVERY mutation class the loop performs. `Write(path)` rules are INERT -- only `Edit(path)` gates file edits |
-| Tooling rules | loop.md's rules match the tools actually available, and forbid chained Bash -- `cd X && ...`, `&&`, `\|\|`, `;`, subshells, pipes, `$(...)`, `2>/dev/null` -- and editing by blind in-place regex (`sed -i`). These sit ABOVE the dispatch step |
-| Boundaries | loop.md forbids what a work branch cannot undo: pushing to any remote, production writes, secret reads, external network calls |
-| ADR integration | Each loop-produced ADR uses the standard status lifecycle and is registered in `Decisions.md`; the loop does not re-propose a gap already carrying an ADR |
-| Config placement | `loop.md`, the verifier and loop settings live on this wiki's default branch. `../13pylabel` branches; this wiki does NOT |
-| Terminal states | Every way the loop discards or declines work leaves a durable record where the exclusion check looks |
-| Everything recorded is gated | Whatever the loop writes passes a gate first. A path that writes on the producing agent's say-so files fabrications |
-| Gates match the artifact | A **decision** needs verifying AND deciding (GATE A + GATE B). A **defect** needs only verifying |
-| Fixes prove themselves | Any change ships a check that FAILS before it and passes after |
-| Internal consistency | loop.md does not contradict ITSELF: every referenced step exists and sits in the flow it belongs to, no two gates share a name |
-| Allow-list matches the spec | Re-check EVERY time a command is added to this file -- adding a command is an allow-list change and nothing links the two. Patterns are prefix matches: `Bash(git checkout *)` does not match `git -C /path checkout ...`. Paths outside this wiki need absolute `Read()`/`Edit()` entries |
+Runs `sync`'s own procedure (applicability check, gap table against canonical,
+ponytail, confirm before writing), retargeted from `CLAUDE.md` onto
+`.claude/loop.md` and every `.claude/agents/*.md`, diffed against canonical's
+`create loop` section instead of the whole template. Not additive-only like
+`sync` -- a loop file can also need something removed if canonical dropped a
+requirement, since these are generated artifacts, not this wiki's own prose.
 
 **After a run, audit the prompts.** Well-formed and still prompted -> CONFIG
 GAP, add the pattern. Malformed (chained, banned tool) -> AGENT ERROR, fix
 loop.md. **Never allow-list around an agent error.**
 
-Output: a short report. No file edits.
+Output: a short report. No file edits without explicit confirmation on each
+proposed change.
 
 ### `land`
 

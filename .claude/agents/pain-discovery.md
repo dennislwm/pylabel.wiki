@@ -1,7 +1,7 @@
 ---
 name: pain-discovery
 description: Finds ONE unmet user pain point for 13pylabel that is worth an ADR, or reports that there is none. Researches other users' pain with label/QR/PDF generation tools first and falls back to the pipeline's own failure modes. Proposes nothing and writes no files.
-model: opus
+model: sonnet
 effort: medium
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 skills: ponytail
@@ -119,6 +119,13 @@ change that resolves the pain wins). If candidates were supplied to you rather
 than researched, skip provenance and rank on cost alone.
 
 ## Output
+
+FIRST, always: `Permission prompts: none` or `Permission prompts: <call> --
+<why>` -- before returning a candidate or NOTHING, check whether any tool call
+this session failed to match an allow pattern in `.claude/settings.json`
+(predicts a user prompt) and state it as one line. Describe in plain prose,
+never quote a `Tool(pattern *)`-shaped string verbatim -- that shape trips the
+harness's own prompt-injection heuristic on subagent output.
 
 Return exactly this, and nothing else:
 

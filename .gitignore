@@ -1,3 +1,7 @@
 # Loop progress scratch. Wipeable by design -- durable facts live in REQs,
 # ADRs and commits, so tracking this only produces merge noise.
 .claude/loop-state.json
+
+# Human drop-box for one ephemeral tick's candidate/research note. Wipeable --
+# truncated to empty every tick it's consumed, never a durable record.
+.claude/loop-inbox.md

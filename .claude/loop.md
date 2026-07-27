@@ -107,10 +107,28 @@ THE TWO REPOS USE DIFFERENT BRANCHES. This is deliberate.
       and nothing at (b)? Self-stop, print
       "decision parked: <title> awaits GATE B".
 
-1. Discover ONE decision candidate: spawn the `pain-discovery` subagent. It owns
-   the search, the source ladder, the eligibility gate and the ranking; do not
-   duplicate them here. If candidates were supplied at invocation, pass them
-   through to it.
+1. Discover ONE decision candidate. Check `.claude/loop-inbox.md` FIRST.
+   Missing or empty -> fall through to the normal source below, same as any
+   other tick. This is a human drop box for one ephemeral idea, instruction,
+   or research note -- not a queue, holds at most one pending note. ALWAYS
+   truncate it to empty (never delete) immediately after reading, whichever
+   shape below, so a second tick can never consume it again.
+
+   Non-empty content is one of two shapes, by a `RESEARCH:` prefix on its
+   first line (reusing this loop's own `blocked:`/`loop: take` bare-marker
+   convention):
+   - No `RESEARCH:` prefix -> a finished candidate. Content IS this tick's
+     candidate verbatim -- skip `pain-discovery` entirely, proceed straight
+     to whichever gate it still needs (a fully-drafted ADR dropped here with
+     an instruction naming the gate skips step 1-2 outright).
+   - `RESEARCH:` prefix -> a brief, not a finished candidate. Spawn
+     `pain-discovery` as normal, substituting this brief for its own source
+     ladder/ranking step; its eligibility gate still applies unchanged. A
+     NOTHING verdict ends the tick same as any other NOTHING.
+
+   Otherwise: spawn the `pain-discovery` subagent. It owns the search, the
+   source ladder, the eligibility gate and the ranking; do not duplicate them
+   here. If candidates were supplied at invocation, pass them through to it.
 
    DECISION SOURCE (primary): other people's pain with comparable label/QR/PDF
    tools. FALLBACK 1: upstream 13coda-cli -- its wiki's Requirements.md,
@@ -181,7 +199,19 @@ THE TWO REPOS USE DIFFERENT BRANCHES. This is deliberate.
    - Defer -> add a `Deferred.md` entry with an "Add when" trigger and erase
      the ADR; the deferral entry is the record.
    - Reject -> status Rejected, ADR kept as the decision record.
-   - No answer -> stays Proposed; never auto-implemented.
+   - Hold -> stays Proposed, but add a `Held: <reason>` line to the ADR. For
+     "right decision, wrong timing" -- agrees with the mechanism but isn't
+     ready yet, and none of Accept/Reject/Defer fit. Does NOT block dispatch
+     rung (c) -- unlike a bare unanswered Proposed record, a Held one has
+     been answered, just not with a green light.
+   - No answer -> stays Proposed; never auto-implemented. DOES block
+     dispatch rung (c) until answered.
+   Whichever outcome above, state one of: `ScheduleWakeup: re-armed` (the
+   record was answered after the loop had already self-stopped waiting on
+   it -- an answer is new work the moment it lands, re-arm now rather than
+   wait for the next scheduled wake) / `ScheduleWakeup: already armed, no
+   action needed` / `ScheduleWakeup: N/A -- answered inside a scheduled
+   tick`.
    Commit after Accept, and ALSO commit a Rejected ADR with its findings.
 
 5. Implement (only an Approved ADR from this loop's gates) on
@@ -233,7 +263,7 @@ incidental findings are often worth more than the ADR that surfaced them, and
 they are lost if only mentioned in conversation.
 
 ## Cadence
-Schedule the next wakeup at 1200 seconds (20 minutes).
+Schedule the next wakeup at 1200 seconds (20 minutes), via `ScheduleWakeup`.
 
 ## Boundaries
 Work only on claude/label-loop in ../13pylabel; this wiki commits to master.

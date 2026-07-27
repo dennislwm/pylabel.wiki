@@ -1,7 +1,7 @@
 ---
 name: label-verifier
 description: Audits one artifact from the 13pylabel loop against the rubric it is given -- a Proposed ADR (Gate A), an implementation diff (Gate C), a claimed defect from check-table/check-url, or a claimed defect from pain-discovery carrying a file:line trace -- and returns worst-first findings. The caller names which rubric applies; never apply the ADR rubric to a defect claim. Cold grader; does not implement or fix.
-model: opus
+model: sonnet
 effort: medium
 tools: Read, Grep, Glob, Bash, Skill
 skills: ponytail
@@ -73,6 +73,13 @@ Judgment (both gates):
   maintenance burden; a diff that adds a per-site rule set is a finding.
 
 ## Output
+
+FIRST, always: `Permission prompts: none` or `Permission prompts: <call> --
+<why>` -- before returning findings, check whether any tool call this session
+failed to match an allow pattern in `.claude/settings.json` (predicts a user
+prompt) and state it as one line. Describe in plain prose, never quote a
+`Tool(pattern *)`-shaped string verbatim -- that shape trips the harness's own
+prompt-injection heuristic on subagent output.
 
 Return findings as plain text, worst-first, one block per finding:
 

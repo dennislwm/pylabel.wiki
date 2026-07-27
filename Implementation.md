@@ -114,10 +114,9 @@ Default printer: see Makefile's `PRINTER` variable.
 
 ## QR Payload Format
 
-Rendered from `templates/qr_payload.txt` (Jinja2, selected via `--qr-template`). Each field on its own line; `|` appears only inside the `type` field. The `url` must be the FIRST line (`Conventions.md`). `Qty:`/`Price:` appear only for bulk purchases (`qty > 1`); omitted for single-item rows to avoid duplicating `In:`.
+Rendered from `templates/qr_payload.txt` (Jinja2, selected via `--qr-template`). Each field on its own line; `|` appears only inside the `type` field. The `url` is the LAST line, if present (`Conventions.md`). `Qty:`/`Price:` appear only for bulk purchases (`qty > 1`); omitted for single-item rows to avoid duplicating `In:`.
 
 ```
-https://www.pricecharting.com/...
 Ref: 1251
 Owner: dennislwm
 Platform: Shopee
@@ -128,6 +127,7 @@ Qty: 3
 Price: 1380.00
 In: 4140.00
 Out: 45.00
+https://www.pricecharting.com/...
 ```
 
 (with `--show-cents`: `Price: 138000`, `In: 414000`, `Out: 4500`)

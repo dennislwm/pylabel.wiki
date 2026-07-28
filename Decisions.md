@@ -25,3 +25,4 @@ Code-level and implementation conventions are tracked separately in [Conventions
 | [ADR-017](decisions/adr-17-qr-scan-reliability-at-fixed-size.md) | User Wants a Printed Label's QR Code to Scan Reliably on Ordinary Scanners as Its Payload Grows | Rejected | 2026-07-23 |
 | [ADR-018](decisions/adr-18-visible-fallback-identifier.md) | User Wants a Damaged or Occluded QR Code to Still Be Matched Back to the Correct Card by Eye | Rejected | 2026-07-28 |
 | [ADR-019](decisions/adr-19-derived-label-grid-geometry.md) | User Wants a New Avery Label Sheet's Grid Geometry Derived From Its Spec, Not Hand-Typed CSS | Rejected | 2026-07-28 |
+| [ADR-020](decisions/adr-20-non-latin-label-font.md) | User Wants Non-Latin-Script Card Text to Render Correctly on the Printed Label, Not as Blank Boxes | Rejected | 2026-07-28 |

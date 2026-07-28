@@ -32,6 +32,6 @@ Each `make stage-ledger` run overwrites `input/ledger.csv`. There is no append m
 
 - Good: row selection is always made against a frozen, inspectable snapshot.
 - Good: the pipeline can be re-run against the same export without hitting Coda again.
-- Good: composable with ADR-006 -- explicit row selection and explicit export are independent safety layers.
+- Good: at the time of writing, composable with ADR-006's explicit row selection as an independent safety layer; ADR-006 was later superseded outright by ADR-008's `Printed`-flag curation, so this layering no longer exists.
 - Good: overwrite-on-export prevents stale rows from accumulating across runs.
 - Bad: user must remember to re-export when the Coda table changes; there is no automatic freshness check.

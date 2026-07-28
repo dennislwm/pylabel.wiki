@@ -132,6 +132,7 @@ Rendered from `templates/qr_payload.txt` (Jinja2, selected via `--qr-template`).
 
 ```
 Ref: 1251
+Date: 24-Jun-26
 Owner: dennislwm
 Platform: Shopee
 Set: SV08 Surging Sparks

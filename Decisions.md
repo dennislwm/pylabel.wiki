@@ -23,3 +23,4 @@ Code-level and implementation conventions are tracked separately in [Conventions
 | [ADR-015](decisions/adr-15-linear-barcode-symbology.md) | User Wants Labels Scannable by Linear-Barcode-Only Hardware, Not Only QR Scanners | Rejected | 2026-07-23 |
 | [ADR-016](decisions/adr-16-importable-library.md) | User Wants 13pylabel Importable as a Library, Not Only Runnable as a CLI | Accepted | 2026-07-23 |
 | [ADR-017](decisions/adr-17-qr-scan-reliability-at-fixed-size.md) | User Wants a Printed Label's QR Code to Scan Reliably on Ordinary Scanners as Its Payload Grows | Rejected | 2026-07-23 |
+| [ADR-018](decisions/adr-18-visible-fallback-identifier.md) | User Wants a Damaged or Occluded QR Code to Still Be Matched Back to the Correct Card by Eye | Rejected | 2026-07-28 |

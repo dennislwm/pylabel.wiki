@@ -38,5 +38,6 @@
 | TST-034 | ~~Rendered QR payload's FIRST line is the row's `url`~~ | `tests/test_pipeline.py` | REQ-016 | Removed |
 | TST-035 | `check_printer` reports `[ERROR]` for a present-but-disabled CUPS queue instead of `[OK] ... is available` | `tests/test_make_sh.py` | REQ-017 | Pass |
 | TST-036 | `Pylabel` class methods (`build_payload`, `card_to_qr_b64`, `convert`) return the same results as the underlying module-level functions, importable without going through the CLI | `tests/test_pipeline.py` | REQ-023 | Pass |
+| TST-037 | `Cert:` line renders `#<serial_no> \| <psacard.com cert url>` for a `PSA` type, plain `#<serial_no>` for a non-PSA type, and does not raise when `type` is absent | `tests/test_pipeline.py` | REQ-028 | Pass |
 
 Run with: `make test`

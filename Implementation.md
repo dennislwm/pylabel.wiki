@@ -109,7 +109,7 @@ Default printer: see Makefile's `PRINTER` variable.
 | `set` | yes | Combined set code and name (e.g. `SV08 Surging Sparks`) |
 | `date` | no | Purchase date (pass-through from Coda; not in QR or label) |
 | `type` | yes | Composite field; format varies by category (see below) |
-| `serial_no` | yes, if present | Grading certification number (e.g. PSA cert); rendered as `Cert:` in the QR payload; omitted from QR if blank |
+| `serial_no` | yes, if present | Grading certification number (e.g. PSA cert); rendered as `Cert: #<serial_no>` in the QR payload, with a PSA cert link appended when `type` starts with `PSA`; omitted from QR if blank |
 | `platform` | yes, if present | Where purchased (`Shopee`, `Amazon.sg`, `eBay`, `Facebook`); omitted from QR if blank |
 | `vendor` | yes, if present | Who sold it (seller name or shop); omitted from QR if blank |
 | `qty` | no | Quantity; `1` unless computed from a bulk `Qty`/`Price` purchase |
@@ -137,7 +137,7 @@ Owner: dennislwm
 Platform: Shopee
 Set: SV08 Surging Sparks
 Type: Charizard ex | 125
-Cert: 12345678
+Cert: #12345678 | https://www.psacard.com/cert/12345678/psa
 Qty: 3
 Price: 1380.00
 In: 4140.00

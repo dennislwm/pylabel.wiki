@@ -69,12 +69,12 @@ pipenv run python app/pipeline.py --csv <path> [--template <path>] [--qr-templat
 | `make install` | `pipenv install` from Pipfile |
 | `make status` | Check system deps, venv, and printer |
 | `make stage-ledger [TAIL=N]` | Export Ledger from Coda + convert to `input/ledger.csv` |
-| `make dry-ledger [OFFSET=N] [START_LABEL=N] [PRINT_QTY=1]` | Run pipeline on `input/ledger.csv` without printing |
-| `make run-ledger [OFFSET=N] [START_LABEL=N] [PRINT_QTY=1]` | Run pipeline on `input/ledger.csv` and print |
-| `make dry-graded [OFFSET=N] [START_LABEL=N] [PRINT_QTY=1]` | Run pipeline on `input/pylabel-graded.csv` without printing |
-| `make run-graded [OFFSET=N] [START_LABEL=N] [PRINT_QTY=1]` | Run pipeline on `input/pylabel-graded.csv` and print |
-| `make run [OFFSET=N] [START_LABEL=N] [PRINT_QTY=1]` | Run pipeline with default printer (`CSV=input/cards.csv`) |
-| `make dry-run [OFFSET=N] [START_LABEL=N] [PRINT_QTY=1]` | Run pipeline without printer (`CSV=input/cards.csv`) |
+| `make dry-ledger [OFFSET=N] [START=N] [IS_QTY=1]` | Run pipeline on `input/ledger.csv` without printing |
+| `make run-ledger [OFFSET=N] [START=N] [IS_QTY=1]` | Run pipeline on `input/ledger.csv` and print |
+| `make dry-graded [OFFSET=N] [START=N] [IS_QTY=1]` | Run pipeline on `input/pylabel-graded.csv` without printing |
+| `make run-graded [OFFSET=N] [START=N] [IS_QTY=1]` | Run pipeline on `input/pylabel-graded.csv` and print |
+| `make run [OFFSET=N] [START=N] [IS_QTY=1]` | Run pipeline with default printer (`CSV=input/cards.csv`) |
+| `make dry-run [OFFSET=N] [START=N] [IS_QTY=1]` | Run pipeline without printer (`CSV=input/cards.csv`) |
 | `make test` | Run test suite |
 | `make clean` | Remove pipenv venv, `__pycache__`, output PDFs |
 
@@ -83,8 +83,8 @@ pipenv run python app/pipeline.py --csv <path> [--template <path>] [--qr-templat
 ```
 # curate in Coda: tick Printed on rows already printed (ADR-008); un-Printed rows are what gets exported
 make stage-ledger [TAIL=30]                                    # export + convert → input/ledger.csv (Printed rows filtered out)
-make dry-ledger [OFFSET=N] [START_LABEL=N] [PRINT_QTY=1]       # generate PDF, inspect layout
-make run-ledger [OFFSET=N] [START_LABEL=N] [PRINT_QTY=1]       # print
+make dry-ledger [OFFSET=N] [START=N] [IS_QTY=1]       # generate PDF, inspect layout
+make run-ledger [OFFSET=N] [START=N] [IS_QTY=1]       # print
 ```
 
 ## make status Checks

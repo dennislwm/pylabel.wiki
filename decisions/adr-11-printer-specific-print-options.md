@@ -18,7 +18,7 @@ subprocess.run(["lp", "-d", args.printer, "-o", f"media={media}", out_path])
 `parse_template_meta`, `app/pipeline.py:67`.) There is no way for a user to add
 any other `lp` option: `parse_args` (`app/pipeline.py:19-31`) has no `-o`
 passthrough, and the Makefile exposes only `CSV`, `PRINTER`, `OUT`, `TEMPLATE`,
-`TAIL`, `FORCE`, `OFFSET`, `START_LABEL`, `PRINT_QTY` (`Makefile:4-16`).
+`TAIL`, `FORCE`, `OFFSET`, `START`, `IS_QTY` (`Makefile:4-16`).
 
 Avery's own published guidance for printing their label stock names three
 settings the pipeline cannot currently send:
@@ -68,7 +68,7 @@ or scaled.
 1. **Repeatable `-o` passthrough on `pipeline.py`, plumbed as one Makefile
    variable.** Add `-o/--lp-option` with `action="append"`, splice the values
    into the existing `lp` argv next to `media=`, and add an `LP_OPTIONS ?=`
-   variable wired into the two `run-*` targets the same way `FORCE`/`PRINT_QTY`
+   variable wired into the two `run-*` targets the same way `FORCE`/`IS_QTY`
    already are. The pipeline learns nothing about what any option means.
 2. **Named flags for the three Avery settings** (`--media-type`, `--input-slot`,
    `--scaling`), translated to `-o` internally. Discoverable and self-documenting,
